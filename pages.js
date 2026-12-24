@@ -25,40 +25,29 @@
     const middle = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting && !wide.matches) own(e.target, paint); }), { rootMargin: "-46% 0px -46% 0px" });
     $$(".line", room).forEach(a => { near.observe(a); middle.observe(a); });
   }
-  /* a second, floating copy of the photo; only where there is a real pointer and movement is welcome */
-  let ghost = null, aura = null, gx = 0, gy = 0, tx = 0, ty = 0, turn = 0, busy = 0, leaving = 0;
-  if (room && box && matchMedia("(hover:hover) and (pointer:fine)").matches && !matchMedia("(prefers-reduced-motion:reduce)").matches) { ghost = document.createElement("div"); ghost.className = "ghost"; ghost.setAttribute("aria-hidden", "true"); const m = $(".mark", box); if (m) ghost.append(m.cloneNode(true)); aura = document.createElement("div"); aura.className = "aura"; aura.setAttribute("aria-hidden", "true"); room.append(aura, ghost); }
-  const drift = () => {
-    gx += (tx - gx) * .085; gy += (ty - gy) * .085; turn += (Math.max(-5, Math.min(5, (tx - gx) * .03)) - turn) * .12;
-    ghost.style.transform = `translate3d(${gx.toFixed(1)}px,${gy.toFixed(1)}px,0) translate(-50%,-50%) rotate(${turn.toFixed(2)}deg)`; aura.style.transform = `translate3d(${gx.toFixed(1)}px,${gy.toFixed(1)}px,0) translate(-50%,-50%)`; busy = requestAnimationFrame(drift);
-  };
-  const rise = (a, e) => {
-    clearTimeout(leaving); const r = a.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, px = e && e.clientX ? e.clientX : x, py = e && e.clientY ? e.clientY : y, h = ghost.offsetHeight / 2;
-    tx = x * .45 + px * .55; ty = Math.max(h * .82, Math.min(innerHeight - h * .82, y * .4 + py * .6));
-    if (!room.classList.contains("hover")) { gx = tx; gy = ty + 70; turn = 0; const s = $(".stage"); s.style.setProperty("--up", box.offsetHeight + 18 + "px"); room.classList.add("hover"); }
-    $$(".line.on", room).forEach(l => l !== a && l.classList.remove("on")); a.classList.add("on"); if (!busy) busy = requestAnimationFrame(drift);
-  };
-  const settle = () => { clearTimeout(leaving); leaving = setTimeout(() => { room.classList.remove("hover"); $$(".line.on", room).forEach(l => l.classList.remove("on")); leaving = setTimeout(() => { cancelAnimationFrame(busy); busy = 0; }, 500); }, 160); };
-  /* behind the releases: the strongest colour of the cover on show; while scrolling on a phone, of the cover in the middle */
-  const haze = $(".haze"), sky = $(".sky:not(.haze)"), lit = i => { try { haze.style.setProperty("--glow", shade(i, true)[0]); } catch {} };
-  if (haze) {
-    const h = $("img", haze); if (h) h.decode().then(() => lit(h)).catch(() => {});
-    if ("IntersectionObserver" in window) { const mid = new IntersectionObserver(l => l.forEach(e => { if (!e.isIntersecting || wide.matches) return; const i = $(".pic img", e.target); if (i) i.decode().then(() => lit(i)).catch(() => {}); }), { rootMargin: "-46% 0px -46% 0px" }); $$(".releases .row").forEach(a => mid.observe(a)); }
-  }
+  /* the name under the pointer is lit, and the others step back */
+  let leaving = 0; const rise = a => { clearTimeout(leaving); room.classList.add("hover"); $$(".line.on", room).forEach(l => l !== a && l.classList.remove("on")); a.classList.add("on"); };
+  const settle = () => { clearTimeout(leaving); leaving = setTimeout(() => { room.classList.remove("hover"); $$(".line.on", room).forEach(l => l.classList.remove("on")); }, 140); };
+  /* behind a release: the strongest colour of its cover */
+  const haze = $(".haze"), sky = $(".sky:not(.haze)"), still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  if (haze) { const h = $("img", haze); if (h) h.decode().then(() => haze.style.setProperty("--glow", shade(h, true)[0])).catch(() => {}); }
+  /* the large sleeve leans towards the pointer, and every cover on the wall throws its own light */
+  const big = $(".sleeve.big"); if (big && !still && matchMedia("(hover:hover) and (pointer:fine)").matches) addEventListener("pointermove", e => { big.style.setProperty("--tx", (e.clientX / innerWidth * 2 - 1).toFixed(3)); big.style.setProperty("--ty", (e.clientY / innerHeight * 2 - 1).toFixed(3)); }, { passive: true });
+  $$(".shelf").forEach(l => l.addEventListener("pointerover", e => { const a = e.target.closest(".tile"), i = a && $("img", a); if (i && i.naturalWidth && !a.dataset.lit) { a.dataset.lit = 1; $(".sleeve", a).style.setProperty("--glow", shade(i, true)[0]); } }));
   const picture = url => {
     if (!box || url === now) return; now = url || "";
-    const drop = keep => { $$("img", box).forEach(i => i !== keep && i.remove()); if (ghost) { const g = $$("img", ghost); g.forEach((i, n) => (!keep || n < g.length - 1) && i.remove()); } };
+    const drop = keep => { $$("img", box).forEach(i => i !== keep && i.remove()); };
     if (!url) { drop(); box.classList.remove("on"); if (room) paint(null); return; }
     const i = new Image(); i.alt = ""; i.src = url;
-    i.decode().catch(() => {}).then(() => { if (now !== url) return; box.append(i); box.classList.add("on"); tint(i); if (ghost) ghost.append(i.cloneNode()); if (haze) { lit(i); const h = i.cloneNode(), old = $$("img", haze); haze.append(h); setTimeout(() => old.forEach(x => x.remove()), 950); } setTimeout(() => { if (now === url) drop(i); }, 340); });
+    i.decode().catch(() => {}).then(() => { if (now !== url) return; box.append(i); box.classList.add("on"); tint(i);  setTimeout(() => { if (now === url) drop(i); }, room ? 520 : 340); });
   };
   const index = $(".index .list"), text = $(".stage-text");
-  if (box) { const first = $("img", box); now = first ? first.getAttribute("src") : ""; box.classList.toggle("on", !!first); if (first && ghost) ghost.append(first.cloneNode()); if (first && wide.matches) first.decode().then(() => tint(first)).catch(() => {}); }
+  if (box) { const first = $("img", box); now = first ? first.getAttribute("src") : ""; box.classList.toggle("on", !!first); if (first && wide.matches) first.decode().then(() => tint(first)).catch(() => {}); }
   if (box && index && !$(".letter", index)) {
     const look = e => { const a = e.target.closest("a[data-big],.line,.row"); if (!a || !wide.matches) return; picture(a.dataset.big); if (text && $(".gist", text)) { $(".a", text).textContent = a.dataset.about || $(".a", a).textContent; $(".gist", text).textContent = ($(".gist", a) || {}).textContent || ""; } };
     index.addEventListener("pointerover", look); index.addEventListener("focusin", look);
-    if (ghost) {
-      index.addEventListener("pointermove", e => { const a = e.target.closest(".line"); if (a && wide.matches) rise(a, e); else settle(); });
+    if (room) {
+      index.addEventListener("pointermove", e => { const a = e.target.closest(".line"); if (a && wide.matches) rise(a); else settle(); });
       index.addEventListener("pointerleave", settle); addEventListener("scroll", () => { if (!$(".line:hover", room)) settle(); }, { passive: true });
       index.addEventListener("focusin", e => { const a = e.target.closest(".line"); if (a && wide.matches && a.matches(":focus-visible")) rise(a); }); index.addEventListener("focusout", settle);
     }
@@ -79,14 +68,14 @@
 
   /* the picture that was clicked grows into the page it opens */
   document.addEventListener("click", e => {
-    const a = e.target.closest(".line,.row,.hot-cover"); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    const from = wide.matches && box && index && index.contains(a) && a.dataset.big ? (room && room.classList.contains("hover") ? ghost : box) : $("img", a); if (!from) return;
+    const a = e.target.closest(".line,.row,.hot-cover,.tile,a.sleeve"); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const from = wide.matches && box && index && index.contains(a) && a.dataset.big ? box : $("img", a); if (!from) return;
     $$(".face").forEach(f => f.style.viewTransitionName = "none"); from.style.viewTransitionName = "picture";
   });
   addEventListener("pageshow", e => { if (e.persisted) $$("[style*=view-transition-name]").forEach(x => x.style.viewTransitionName = ""); });
 
   /* release finder */
-  const list = $(".releases .rows"), field = $("#q"), who = $("#who");
+  const list = $(".releases .shelf"), field = $("#q"), who = $("#who");
   if (list) {
     const items = $$("li", list), all = $(".all"), none = $(".none"), count = $("[data-count]"), total = count.textContent; let open = !all;
     const run = () => {
@@ -97,7 +86,7 @@
     };
     field.addEventListener("input", run); who.addEventListener("change", run);
     field.form.addEventListener("submit", e => { e.preventDefault(); field.blur(); });
-    if (all) $("[data-all]").addEventListener("click", () => { open = true; run(); const a = $("a", items[30]); if (a) a.focus({ preventScroll: true }); });
+    if (all) $("[data-all]").addEventListener("click", () => { open = true; run(); const a = $("a", items[24]); if (a) a.focus({ preventScroll: true }); });
     $("[data-reset]").addEventListener("click", () => { field.value = who.value = ""; run(); field.focus(); });
     if (field.value || who.value) run(); addEventListener("pageshow", e => { if (e.persisted || field.value || who.value) run(); });
   }
