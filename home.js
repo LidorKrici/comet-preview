@@ -350,7 +350,7 @@ const start = () => {
   function drawLabel() {
     const c = labelTex.image, x = c.getContext("2d"), f = '"Saira Extra Condensed","Arial Narrow",sans-serif';
     x.fillStyle = C.ember; x.fillRect(0, 0, 512, 512); x.strokeStyle = x.fillStyle = C.bone; x.lineWidth = 9;
-    x.save(); x.translate(256, 256); { const at = (q, a, k) => { const w = 128 + k * (6.9 + 19.7 * Math.sin(a) ** 2), X = Math.cos(a) * w, Y = Math.sin(a) * w * .515, c = Math.cos(q * .577), n = Math.sin(q * .577); return [X * c - Y * n, X * n + Y * c]; }; x.beginPath(); [-1, 1].forEach(q => [-1, 1].forEach(k => { for (let j = 0; j <= 90; j++) { const [X, Y] = at(q, j / 45 * Math.PI, k); j ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.closePath(); })); x.fill("evenodd"); const paint = x.fillStyle; [-1, 1].forEach(q => [0, Math.PI].forEach(a => { const [X, Y] = at(q, a, 0); x.beginPath(); x.arc(X, Y, 12, 0, 6.3); x.fillStyle = C.ember; x.fill(); x.lineWidth = 3; x.stroke(); x.fillStyle = paint; })); } x.restore();
+    x.save(); x.translate(256, 256); { const m = window.LOGO_MARK, paint = x.fillStyle; x.fill(new Path2D(m.rings), "evenodd"); x.fill(new Path2D(m.eye), "evenodd"); x.lineWidth = m.w; m.moons.forEach(([X, Y]) => { x.beginPath(); x.arc(X, Y, m.r, 0, 6.3); x.fillStyle = C.ember; x.fill(); x.stroke(); }); x.fillStyle = paint; } x.restore();
     x.textAlign = "center"; x.font = `600 40px ${f}`; x.fillText("COMET COLLECTIVE", 256, 96, 300);
     if (front) { x.font = `600 40px ${f}`; x.fillText(front.a, 256, 420, 280); x.font = `300 36px ${f}`; x.fillText(front.t, 256, 460, 230); }
     labelTex.needsUpdate = true;
