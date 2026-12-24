@@ -482,4 +482,172 @@ INSERT INTO releases (slug,title,artist,cover,date,store,beatport,soundcloud,sor
 -- Art and Flow are one department now: Art & Flow. Everybody keeps their own craft next to their name
 UPDATE artists SET role='Flow artist' WHERE grp='flow' AND role='';
 UPDATE artists SET grp='art', sort=sort+100 WHERE grp='flow';
-`,Cr="2026-12-24T20:08:56.392Z",ya=!1,pi=r=>{let n=new URL(r.url).pathname;return n.startsWith(Ve+"/")&&!n.startsWith(Ve+"/admin")};self.addEventListener("install",r=>{ya=!!(self.registration&&self.registration.active),r.waitUntil(self.skipWaiting())});self.addEventListener("activate",r=>r.waitUntil(self.clients.claim().then(()=>self.clients.matchAll({type:"window"})).then(n=>{ya&&n.filter(pi).forEach(i=>{i.navigate(i.url).catch(()=>{})})})));var di=()=>new Promise((r,n)=>{let i=indexedDB.open("comet-demo",1);i.onupgradeneeded=()=>i.result.createObjectStore("kv"),i.onsuccess=()=>r(i.result),i.onerror=()=>n(i.error)}),Et=async(r,n)=>{let i=await di();return new Promise((l,c)=>{let o=i.transaction("kv",r),d=n(o.objectStore("kv"));o.oncomplete=()=>{i.close(),l(d&&d.result)},o.onerror=()=>{i.close(),c(o.error)}})},Ft=null,Ie=null;async function Oa(r){let n=await(await fetch(`${Ve}/demo/sql-wasm.wasm`)).arrayBuffer(),i=await(0,ga.default)({wasmBinary:n}),l=r?null:await Et("readonly",_=>_.get("db"));l&&l.stamp===Cr?Ie=new i.Database(l.data):(await Et("readwrite",_=>_.clear()),Ie=new i.Database,Ie.exec(_i),await Aa());let c=(_,h=[])=>{let C=()=>{let p=Ie.prepare(_),m=[];try{for(p.bind(h);p.step();)m.push(p.getAsObject())}finally{p.free()}return m};return{bind:(...p)=>c(_,p),run:async()=>(C(),{}),all:async()=>({results:C()}),first:async()=>C()[0]||null,rows:C}};return{DB:{prepare:_=>c(_),batch:async _=>{Ie.exec("BEGIN");try{let h=_.map(C=>({results:C.rows()}));return Ie.exec("COMMIT"),h}catch(h){throw Ie.exec("ROLLBACK"),h}}},MEDIA:{put:(_,h,C)=>Et("readwrite",p=>p.put({v:h,metadata:C.metadata},"m:"+_)),getWithMetadata:async _=>{let h=await Et("readonly",C=>C.get("m:"+_));return h?{value:h.v,metadata:h.metadata}:{value:null}}},NET:async(_,h)=>{if(/api\.|accounts\.|secure\./.test(new URL(_).hostname))throw new g(400,"\u05D1\u05D4\u05D3\u05D2\u05DE\u05D4 \u05D0\u05D9 \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D4\u05EA\u05D7\u05D1\u05E8 \u05E2\u05DD \u05DE\u05E4\u05EA\u05D7\u05D5\u05EA \u05D0\u05DE\u05D9\u05EA\u05D9\u05D9\u05DD. \u05D1\u05D0\u05EA\u05E8 \u05E2\u05E6\u05DE\u05D5 \u05D6\u05D4 \u05D9\u05E2\u05D1\u05D5\u05D3.");return fetch(_,{...h,redirect:"follow"})},MASTER_KEY:"demo",SETUP_CODE:"demo"}}var Aa=()=>Et("readwrite",r=>r.put({stamp:Cr,data:Ie.export()},"db")),Si=()=>Ft||=Oa().catch(r=>{throw Ft=null,r});async function Ca(r,n,i){if(n==="/api/preview-version")return Response.json({version:Cr});if(n==="/api/admin/demo-reset")return Ft=Oa(!0),await Ft,Response.json({ok:!0});let l=await Si();if(n.startsWith("/api/")){let o=await Yn(r,l,n.slice(4),{id:0,email:"demo@example.com",name:"\u05D4\u05D3\u05D2\u05DE\u05D4"});return r.method!=="GET"&&o.ok&&await Aa(),o}if(n.startsWith("/media/")){let{value:o,metadata:d}=await l.MEDIA.getWithMetadata(n.slice(7));return o?new Response(o,{headers:{"content-type":d.type}}):new Response("",{status:404})}let c=wa(await Cn(l.DB),{path:n.replace(/(.)\/$/,"$1"),query:i.searchParams,origin:i.origin,base:Ve,noindex:!0});return new Response(c.body,{status:c.status||200,headers:{"content-type":c.type||"text/html; charset=utf-8"}})}self.addEventListener("fetch",r=>{let n=new URL(r.request.url);if(n.origin!==location.origin||!n.pathname.startsWith(Ve+"/"))return;let i=n.pathname.slice(Ve.length);r.request.mode==="navigate"&&!i.startsWith("/admin")&&!/\.\w+$/.test(i)?r.respondWith(Ca(r.request,i,n).catch(()=>fetch(r.request))):(i.startsWith("/api/")||i.startsWith("/media/"))&&r.respondWith(Ca(r.request,i,n).catch(c=>Response.json({error:"\u05D4\u05D4\u05D3\u05D2\u05DE\u05D4 \u05DC\u05D0 \u05D4\u05E6\u05DC\u05D9\u05D7\u05D4 \u05DC\u05E9\u05DE\u05D5\u05E8 \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF \u05D4\u05D6\u05D4. \u05DB\u05D3\u05D0\u05D9 \u05DC\u05E0\u05E1\u05D5\u05EA \u05D1\u05D7\u05DC\u05D5\u05DF \u05E8\u05D2\u05D9\u05DC, \u05DC\u05D0 \u05E4\u05E8\u05D8\u05D9."},{status:500})))})});hi();})();
+
+-- The releases that were in the label's store and not on the site yet
+INSERT INTO releases (slug,title,artist,cover,date,store,sort) VALUES
+('ta-ke-ta','Ta Ke Ta','Jahrin','a:ta-ke-ta','2026-12-11','https://cometcollective.ampsuite.com/store/view_release?release=172',1570),
+('sonar','Sonar','Broosh & Elastic','a:sonar','2026-12-04','https://cometcollective.ampsuite.com/store/view_release?release=171',1560),
+('the-art-of-transformation','The Art of Transformation','Groovity','a:the-art-of-transformation','2026-11-27','https://cometcollective.ampsuite.com/store/view_release?release=170',1550),
+('tabla-hafla','Tabla Hafla','Bigitam, Widox & Leex','a:tabla-hafla','2026-11-20','https://cometcollective.ampsuite.com/store/view_release?release=169',1540),
+('beautiful-error','Beautiful Error','ORNAMENT','a:beautiful-error','2026-11-13','https://cometcollective.ampsuite.com/store/view_release?release=168',1530),
+('sweet-spot','Sweet Spot','Essence Project','a:sweet-spot','2026-11-06','https://cometcollective.ampsuite.com/store/view_release?release=164',1520),
+('huka','Huka','Bigitam & Elastic','a:huka','2026-10-23','https://cometcollective.ampsuite.com/store/view_release?release=167',1500),
+('circus-circus','Circus Circus','OneShot','a:circus-circus','2026-10-16','https://cometcollective.ampsuite.com/store/view_release?release=165',1490),
+('night-destination','Night Destination','Kanok','a:night-destination','2026-09-25','https://cometcollective.ampsuite.com/store/view_release?release=163',1480),
+('test-your-mind','Test Your Mind','Jahrin','a:test-your-mind','2026-09-18','https://cometcollective.ampsuite.com/store/view_release?release=162',1470),
+('imagine-leex-and-widox-remix','Imagine (Leex & Widox Remix)','Elastic & Jahrin','a:imagine-leex-and-widox-remix','2026-09-04','https://cometcollective.ampsuite.com/store/view_release?release=161',1460),
+('bootstrap-paradox','Bootstrap Paradox','Slix','a:bootstrap-paradox','2026-08-14','https://cometcollective.ampsuite.com/store/view_release?release=160',1450),
+('mantis','Mantis','Elastic & Tektro','a:mantis','2026-07-17','https://cometcollective.ampsuite.com/store/view_release?release=159',1440),
+('blue-lion','Blue Lion','Azul & LIBAAX','a:blue-lion','2026-07-10','https://cometcollective.ampsuite.com/store/view_release?release=158',1430),
+('align','Align','OneMountain','a:align','2026-06-28','https://cometcollective.ampsuite.com/store/view_release?release=153',1420),
+('do-not-disturb','Do Not Disturb','Planet X','a:do-not-disturb','2026-06-25','https://cometcollective.ampsuite.com/store/view_release?release=152',1410),
+('psyclone','Psyclone','Jaiga','a:psyclone','2026-07-07','https://cometcollective.ampsuite.com/store/view_release?release=151',1400),
+('isabella','Isabella','Mi-Ze','a:isabella','','https://cometcollective.ampsuite.com/store/view_release?release=150',1390),
+('trick','Trick','Hazui','a:trick','2026-06-18','https://cometcollective.ampsuite.com/store/view_release?release=149',1380),
+('the-middle-way','The Middle Way','Groovity','a:the-middle-way','2026-06-16','https://cometcollective.ampsuite.com/store/view_release?release=148',1370),
+('control-the-machine','Control the Machine','Xstava','a:control-the-machine','2026-06-14','https://cometcollective.ampsuite.com/store/view_release?release=147',1360),
+('helix','Helix','Unima','a:helix','2026-06-11','https://cometcollective.ampsuite.com/store/view_release?release=146',1350),
+('the-future','The Future','Exyoma','a:the-future','2026-06-23','https://cometcollective.ampsuite.com/store/view_release?release=145',1340),
+('discovery-channel','Discovery Channel','Kanok','a:discovery-channel','2026-06-21','https://cometcollective.ampsuite.com/store/view_release?release=144',1330),
+('c-c-c-vol-2-compiled-by-jahrin','C.C.C, Vol. 2 (Compiled by Jahrin)','Various Artists','a:c-c-c-vol-2-compiled-by-jahrin','','https://cometcollective.ampsuite.com/store/view_release?release=154',1320);
+INSERT INTO releases (slug,title,artist,cover,date,store,sort) VALUES
+('noize','Noize','Reidak','a:noize','2026-06-18','https://cometcollective.ampsuite.com/store/view_release?release=143',1310),
+('ground-advantage','Ground Advantage','Leex','a:ground-advantage','2026-05-15','https://cometcollective.ampsuite.com/store/view_release?release=155',1300),
+('flick','Flick','Jahrin','a:flick','2026-05-08','https://cometcollective.ampsuite.com/store/view_release?release=156',1290),
+('spectrum-of-existence','Spectrum of Existence','Groovity & Reidak','a:spectrum-of-existence','2026-05-01','https://cometcollective.ampsuite.com/store/view_release?release=157',1280),
+('bushido','Bushido','Azul','a:bushido','2026-05-01','https://cometcollective.ampsuite.com/store/view_release?release=141',1270),
+('technical-mood','Technical Mood','Hazui','a:technical-mood','2026-04-24','https://cometcollective.ampsuite.com/store/view_release?release=140',1260),
+('hyperion','Hyperion','LIBAAX','a:hyperion','2026-04-17','https://cometcollective.ampsuite.com/store/view_release?release=138',1250),
+('imperfections','Imperfections','Kanok','a:imperfections','2026-04-10','https://cometcollective.ampsuite.com/store/view_release?release=139',1240),
+('a-o-r','A.O.R','AinSof','a:a-o-r','2026-04-03','https://cometcollective.ampsuite.com/store/view_release?release=137',1230),
+('rocky-tears-robots-detune-remix','Rocky Tears - Robots (Detune Remix)','Bigitam','a:rocky-tears-robots-detune-remix','2026-03-27','https://cometcollective.ampsuite.com/store/view_release?release=136',1220),
+('travelers','Travelers','Elastic','a:travelers','2025-05-16','https://cometcollective.ampsuite.com/store/view_release?release=107',950),
+('there-is-a-space','There Is a Space','Hazui & Kosta','a:there-is-a-space','2025-05-09','https://cometcollective.ampsuite.com/store/view_release?release=106',940),
+('time-is-now','Time Is Now','Groovity','a:time-is-now','2025-05-02','https://cometcollective.ampsuite.com/store/view_release?release=105',930),
+('human-check','Human Check','Bigitam & Tektro','a:human-check','2025-04-18','https://cometcollective.ampsuite.com/store/view_release?release=103',910),
+('fear-of-the-arp','Fear of the Arp','Mystic','a:fear-of-the-arp','2025-04-11','https://cometcollective.ampsuite.com/store/view_release?release=102',900),
+('trip-the-light-fantastic','Trip the Light Fantastic','Jahrin & OneMountain','a:trip-the-light-fantastic','2025-04-04','https://cometcollective.ampsuite.com/store/view_release?release=99',890),
+('somewhen-else','Somewhen Else','LostByte','','','https://cometcollective.ampsuite.com/store/view_release?release=100',880),
+('dot-and-flow','Dot & Flow','OneShot','a:dot-and-flow','2025-03-28','https://cometcollective.ampsuite.com/store/view_release?release=101',870),
+('grounded','Grounded','Mementomor & Widox','a:grounded','2025-02-28','https://cometcollective.ampsuite.com/store/view_release?release=98',860),
+('marshes','Marshes','Tektro','a:marshes','2025-02-21','https://cometcollective.ampsuite.com/store/view_release?release=97',850),
+('the-walsh','The Walsh','Cosmic Flow & Nomolos','a:the-walsh','2025-02-14','https://cometcollective.ampsuite.com/store/view_release?release=96',840),
+('mamasota','Mamasota','Jahrin & Reidak','a:mamasota','2025-02-07','https://cometcollective.ampsuite.com/store/view_release?release=95',830),
+('c-c-c','C.C.C','Various Artists','a:c-c-c','','https://cometcollective.ampsuite.com/store/view_release?release=94',820),
+('momentum','Momentum','Hazui','a:momentum','2024-12-27','https://cometcollective.ampsuite.com/store/view_release?release=93',810),
+('mosquitoes-attack','Mosquitoes Attack','Reidak','a:mosquitoes-attack','2024-12-20','https://cometcollective.ampsuite.com/store/view_release?release=92',800);
+INSERT INTO releases (slug,title,artist,cover,date,store,sort) VALUES
+('midnight-sprout','Midnight Sprout','Artyshock','a:midnight-sprout','2024-12-13','https://cometcollective.ampsuite.com/store/view_release?release=91',790),
+('scala','Scala','Jahrin','a:scala','2024-12-06','https://cometcollective.ampsuite.com/store/view_release?release=90',780),
+('north','North','Elastic','a:north','2024-11-01','https://cometcollective.ampsuite.com/store/view_release?release=89',770),
+('jimmys-dream','Jimmy''s Dream','Zapta','a:jimmys-dream','2024-10-25','https://cometcollective.ampsuite.com/store/view_release?release=88',760),
+('voices','Voices','Bigitam, Detune & Mystic','a:voices','2024-10-18','https://cometcollective.ampsuite.com/store/view_release?release=87',750),
+('somnium','Somnium','Elastic & SOME1','a:somnium','2024-10-04','https://cometcollective.ampsuite.com/store/view_release?release=86',740),
+('heaven-on-earth','Heaven on Earth','Groovity','a:heaven-on-earth','2024-09-27','https://cometcollective.ampsuite.com/store/view_release?release=85',730),
+('frozen-ends','Frozen Ends','Reidak','a:frozen-ends','2024-09-20','https://cometcollective.ampsuite.com/store/view_release?release=84',720),
+('technieli','Technieli','Bigitam','a:technieli','2024-09-06','https://cometcollective.ampsuite.com/store/view_release?release=83',710),
+('goagenda','Goagenda','Dragon House','a:goagenda','','https://cometcollective.ampsuite.com/store/view_release?release=80',680),
+('wired','Wired','Bigitam','a:wired','2024-06-07','https://cometcollective.ampsuite.com/store/view_release?release=78',660),
+('elastic-and-marci','Elastic and Marci','Elastic','','','https://cometcollective.ampsuite.com/store/view_release?release=76',640),
+('void','Void','OneMountain','','','https://cometcollective.ampsuite.com/store/view_release?release=66',540),
+('valhalla','Valhalla','Reidak','a:valhalla','2023-02-24','https://cometcollective.ampsuite.com/store/view_release?release=40',310);
+-- The right covers for three releases that had none, or another release's
+UPDATE releases SET cover='a:life-is-only-a-dream' WHERE slug='life-is-only-a-dream';
+UPDATE releases SET cover='a:everything-will-bloom' WHERE slug='everything-will-bloom';
+UPDATE releases SET cover='a:connected' WHERE slug='connected';
+-- One order for all of them, newest first
+UPDATE releases SET sort=1580 WHERE slug='common-ground';
+UPDATE releases SET sort=1510 WHERE slug='the-illusion-of-time';
+UPDATE releases SET sort=1210 WHERE slug='one';
+UPDATE releases SET sort=1200 WHERE slug='life-is-only-a-dream';
+UPDATE releases SET sort=1190 WHERE slug='everything-will-bloom';
+UPDATE releases SET sort=1180 WHERE slug='knocking-on-the-door';
+UPDATE releases SET sort=1170 WHERE slug='searching-for-galaxies';
+UPDATE releases SET sort=1160 WHERE slug='rain-of-comets';
+UPDATE releases SET sort=1150 WHERE slug='the-falling-tree';
+UPDATE releases SET sort=1140 WHERE slug='lucid-trip';
+UPDATE releases SET sort=1130 WHERE slug='biryani';
+UPDATE releases SET sort=1120 WHERE slug='mysterious-illusions';
+UPDATE releases SET sort=1110 WHERE slug='cyber-attack';
+UPDATE releases SET sort=1100 WHERE slug='feedback';
+UPDATE releases SET sort=1090 WHERE slug='night-growl';
+UPDATE releases SET sort=1080 WHERE slug='twilighting-widox-remix';
+UPDATE releases SET sort=1070 WHERE slug='it-s-not-tomorrow-yet';
+UPDATE releases SET sort=1060 WHERE slug='disorder';
+UPDATE releases SET sort=1050 WHERE slug='beyond-the-edge';
+UPDATE releases SET sort=1040 WHERE slug='embodied';
+UPDATE releases SET sort=1030 WHERE slug='physical-structure';
+UPDATE releases SET sort=1020 WHERE slug='ominous-presence';
+UPDATE releases SET sort=1010 WHERE slug='overloop';
+UPDATE releases SET sort=1000 WHERE slug='the-groovy-the-nonsense';
+UPDATE releases SET sort=990 WHERE slug='lost-in-the-rhythm';
+UPDATE releases SET sort=980 WHERE slug='on-it';
+UPDATE releases SET sort=970 WHERE slug='higher-mind';
+UPDATE releases SET sort=960 WHERE slug='memories-of-earth';
+UPDATE releases SET sort=920 WHERE slug='broken-reality';
+UPDATE releases SET sort=700 WHERE slug='twilight-whispering';
+UPDATE releases SET sort=690 WHERE slug='apolline';
+UPDATE releases SET sort=670 WHERE slug='purple-passion';
+UPDATE releases SET sort=650 WHERE slug='against-all-orbs';
+UPDATE releases SET sort=630 WHERE slug='conflict';
+UPDATE releases SET sort=620 WHERE slug='a-little-bit-tricky';
+UPDATE releases SET sort=610 WHERE slug='echoes-of-eternity';
+UPDATE releases SET sort=600 WHERE slug='don-t-stop-the-rave';
+UPDATE releases SET sort=590 WHERE slug='downtown-mushrooms';
+UPDATE releases SET sort=580 WHERE slug='here-and-there';
+UPDATE releases SET sort=570 WHERE slug='chanting-universe';
+UPDATE releases SET sort=560 WHERE slug='lying-sun';
+UPDATE releases SET sort=550 WHERE slug='unknown-voices';
+UPDATE releases SET sort=530 WHERE slug='pigments';
+UPDATE releases SET sort=520 WHERE slug='1000-lifetimes';
+UPDATE releases SET sort=510 WHERE slug='nights';
+UPDATE releases SET sort=500 WHERE slug='nightlight';
+UPDATE releases SET sort=490 WHERE slug='flow';
+UPDATE releases SET sort=480 WHERE slug='extraterrestrial';
+UPDATE releases SET sort=470 WHERE slug='alien-rights';
+UPDATE releases SET sort=460 WHERE slug='ocean-strangers';
+UPDATE releases SET sort=450 WHERE slug='vcss';
+UPDATE releases SET sort=440 WHERE slug='shift-ctrl';
+UPDATE releases SET sort=430 WHERE slug='darkest-noise';
+UPDATE releases SET sort=420 WHERE slug='audacity';
+UPDATE releases SET sort=410 WHERE slug='message-from';
+UPDATE releases SET sort=400 WHERE slug='intelligent-being';
+UPDATE releases SET sort=390 WHERE slug='base-on-mars';
+UPDATE releases SET sort=380 WHERE slug='organised-chaos';
+UPDATE releases SET sort=370 WHERE slug='octopus';
+UPDATE releases SET sort=360 WHERE slug='dstyle';
+UPDATE releases SET sort=350 WHERE slug='mountains';
+UPDATE releases SET sort=340 WHERE slug='frequency';
+UPDATE releases SET sort=330 WHERE slug='falling-stars';
+UPDATE releases SET sort=320 WHERE slug='connected';
+UPDATE releases SET sort=300 WHERE slug='city';
+UPDATE releases SET sort=290 WHERE slug='sutlach';
+UPDATE releases SET sort=280 WHERE slug='east-myst';
+UPDATE releases SET sort=270 WHERE slug='agdibat';
+UPDATE releases SET sort=260 WHERE slug='spirals';
+UPDATE releases SET sort=250 WHERE slug='phone-home';
+UPDATE releases SET sort=240 WHERE slug='bipolar-bear';
+UPDATE releases SET sort=230 WHERE slug='more-than-a-free-man';
+UPDATE releases SET sort=220 WHERE slug='mercury';
+UPDATE releases SET sort=210 WHERE slug='future-of-mankind';
+UPDATE releases SET sort=200 WHERE slug='pinball';
+UPDATE releases SET sort=190 WHERE slug='balada';
+UPDATE releases SET sort=180 WHERE slug='noisy-silence';
+UPDATE releases SET sort=170 WHERE slug='vat-of-acid';
+UPDATE releases SET sort=160 WHERE slug='clear-vision';
+UPDATE releases SET sort=150 WHERE slug='she-and-the-moon';
+UPDATE releases SET sort=140 WHERE slug='psy-fi';
+UPDATE releases SET sort=130 WHERE slug='euphoria';
+UPDATE releases SET sort=120 WHERE slug='endless';
+UPDATE releases SET sort=110 WHERE slug='patterns';
+UPDATE releases SET sort=100 WHERE slug='guycho-mementomor';
+UPDATE releases SET sort=90 WHERE slug='talk-with-me';
+UPDATE releases SET sort=80 WHERE slug='moon';
+UPDATE releases SET sort=70 WHERE slug='kambo-spirit';
+UPDATE releases SET sort=60 WHERE slug='swamp-thoughts';
+UPDATE releases SET sort=50 WHERE slug='shoby-groovy';
+UPDATE releases SET sort=40 WHERE slug='book-of-jonah';
+UPDATE releases SET sort=30 WHERE slug='salam';
+UPDATE releases SET sort=20 WHERE slug='aurora';
+UPDATE releases SET sort=10 WHERE slug='believe-in-the-planet';
+`,Cr="2026-12-24T21:35:47.720Z",ya=!1,pi=r=>{let n=new URL(r.url).pathname;return n.startsWith(Ve+"/")&&!n.startsWith(Ve+"/admin")};self.addEventListener("install",r=>{ya=!!(self.registration&&self.registration.active),r.waitUntil(self.skipWaiting())});self.addEventListener("activate",r=>r.waitUntil(self.clients.claim().then(()=>self.clients.matchAll({type:"window"})).then(n=>{ya&&n.filter(pi).forEach(i=>{i.navigate(i.url).catch(()=>{})})})));var di=()=>new Promise((r,n)=>{let i=indexedDB.open("comet-demo",1);i.onupgradeneeded=()=>i.result.createObjectStore("kv"),i.onsuccess=()=>r(i.result),i.onerror=()=>n(i.error)}),Et=async(r,n)=>{let i=await di();return new Promise((l,c)=>{let o=i.transaction("kv",r),d=n(o.objectStore("kv"));o.oncomplete=()=>{i.close(),l(d&&d.result)},o.onerror=()=>{i.close(),c(o.error)}})},Ft=null,Ie=null;async function Oa(r){let n=await(await fetch(`${Ve}/demo/sql-wasm.wasm`)).arrayBuffer(),i=await(0,ga.default)({wasmBinary:n}),l=r?null:await Et("readonly",_=>_.get("db"));l&&l.stamp===Cr?Ie=new i.Database(l.data):(await Et("readwrite",_=>_.clear()),Ie=new i.Database,Ie.exec(_i),await Aa());let c=(_,h=[])=>{let C=()=>{let p=Ie.prepare(_),m=[];try{for(p.bind(h);p.step();)m.push(p.getAsObject())}finally{p.free()}return m};return{bind:(...p)=>c(_,p),run:async()=>(C(),{}),all:async()=>({results:C()}),first:async()=>C()[0]||null,rows:C}};return{DB:{prepare:_=>c(_),batch:async _=>{Ie.exec("BEGIN");try{let h=_.map(C=>({results:C.rows()}));return Ie.exec("COMMIT"),h}catch(h){throw Ie.exec("ROLLBACK"),h}}},MEDIA:{put:(_,h,C)=>Et("readwrite",p=>p.put({v:h,metadata:C.metadata},"m:"+_)),getWithMetadata:async _=>{let h=await Et("readonly",C=>C.get("m:"+_));return h?{value:h.v,metadata:h.metadata}:{value:null}}},NET:async(_,h)=>{if(/api\.|accounts\.|secure\./.test(new URL(_).hostname))throw new g(400,"\u05D1\u05D4\u05D3\u05D2\u05DE\u05D4 \u05D0\u05D9 \u05D0\u05E4\u05E9\u05E8 \u05DC\u05D4\u05EA\u05D7\u05D1\u05E8 \u05E2\u05DD \u05DE\u05E4\u05EA\u05D7\u05D5\u05EA \u05D0\u05DE\u05D9\u05EA\u05D9\u05D9\u05DD. \u05D1\u05D0\u05EA\u05E8 \u05E2\u05E6\u05DE\u05D5 \u05D6\u05D4 \u05D9\u05E2\u05D1\u05D5\u05D3.");return fetch(_,{...h,redirect:"follow"})},MASTER_KEY:"demo",SETUP_CODE:"demo"}}var Aa=()=>Et("readwrite",r=>r.put({stamp:Cr,data:Ie.export()},"db")),Si=()=>Ft||=Oa().catch(r=>{throw Ft=null,r});async function Ca(r,n,i){if(n==="/api/preview-version")return Response.json({version:Cr});if(n==="/api/admin/demo-reset")return Ft=Oa(!0),await Ft,Response.json({ok:!0});let l=await Si();if(n.startsWith("/api/")){let o=await Yn(r,l,n.slice(4),{id:0,email:"demo@example.com",name:"\u05D4\u05D3\u05D2\u05DE\u05D4"});return r.method!=="GET"&&o.ok&&await Aa(),o}if(n.startsWith("/media/")){let{value:o,metadata:d}=await l.MEDIA.getWithMetadata(n.slice(7));return o?new Response(o,{headers:{"content-type":d.type}}):new Response("",{status:404})}let c=wa(await Cn(l.DB),{path:n.replace(/(.)\/$/,"$1"),query:i.searchParams,origin:i.origin,base:Ve,noindex:!0});return new Response(c.body,{status:c.status||200,headers:{"content-type":c.type||"text/html; charset=utf-8"}})}self.addEventListener("fetch",r=>{let n=new URL(r.request.url);if(n.origin!==location.origin||!n.pathname.startsWith(Ve+"/"))return;let i=n.pathname.slice(Ve.length);r.request.mode==="navigate"&&!i.startsWith("/admin")&&!/\.\w+$/.test(i)?r.respondWith(Ca(r.request,i,n).catch(()=>fetch(r.request))):(i.startsWith("/api/")||i.startsWith("/media/"))&&r.respondWith(Ca(r.request,i,n).catch(c=>Response.json({error:"\u05D4\u05D4\u05D3\u05D2\u05DE\u05D4 \u05DC\u05D0 \u05D4\u05E6\u05DC\u05D9\u05D7\u05D4 \u05DC\u05E9\u05DE\u05D5\u05E8 \u05D1\u05D3\u05E4\u05D3\u05E4\u05DF \u05D4\u05D6\u05D4. \u05DB\u05D3\u05D0\u05D9 \u05DC\u05E0\u05E1\u05D5\u05EA \u05D1\u05D7\u05DC\u05D5\u05DF \u05E8\u05D2\u05D9\u05DC, \u05DC\u05D0 \u05E4\u05E8\u05D8\u05D9."},{status:500})))})});hi();})();

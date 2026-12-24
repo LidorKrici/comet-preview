@@ -165,17 +165,19 @@ const check = (k, label, on) => `<label class="check"><input type="checkbox" nam
 const val = (f, k) => f.elements[k].value, on = (f, k) => f.elements[k].checked;
 
 function editRelease(r = null, suggestion) {
-  const x = r || { visible: 1 }, isNew = !x.id;
+  const x = r || { visible: 1 }, isNew = !x.id, lead = live("releases").find(q => q.current), leads = date => !lead || !lead.date || !date || date >= lead.date;
+  if (isNew && x.current === undefined) x.current = leads(x.date) ? 1 : 0; // a new release goes to the front by itself, an old one that was missing does not
   editor({ title: isNew ? "ריליס חדש" : x.title, item: x, type: "releases", name: x.title, view: x.id && x.visible ? `${BASE}/releases/${x.slug}` : "", after: suggestion ? () => call("PUT", `finds/${suggestion.id}`, { state: "added" }) : null,
     body: `${isNew && !suggestion ? '<div class="paste"><label class="f"><span>יש כבר קישור?</span><input id="paste" dir="ltr" inputmode="url" placeholder="https://"><small>מספוטיפיי, מסאונדקלאוד או מביטפורט. הפרטים יתמלאו לבד, ואפשר לתקן אותם.</small></label><div><button class="btn" type="button" id="pull">מילוי מהקישור</button></div></div>' : ""}
       <label class="f"><span>שם הריליס</span><input name="title" dir="auto" maxlength="200" value="${esc(x.title)}"></label><label class="f"><span>אמן</span><input name="artist" dir="auto" maxlength="200" list="names" value="${esc(x.artist)}"><small>כמה אמנים מפרידים עם &amp;. שם שזהה לאמן באתר מקשר ביניהם לבד.</small></label><datalist id="names">${live("artists").map(a => `<option value="${esc(a.name)}">`).join("")}</datalist>
       ${picture("עטיפה", x.cover)}<label class="f"><span>תאריך יציאה</span><input name="date" type="date" value="${esc(x.date && x.date.length === 4 ? x.date + "-01-01" : x.date || "")}"></label>
       ${url("store", "קישור לחנות", x.store)}${url("beatport", "קישור לביטפורט", x.beatport)}${url("soundcloud", "קישור לסאונדקלאוד", x.soundcloud)}${url("spotify", "קישור לספוטיפיי", x.spotify)}
-      <div>${check("current", "הריליס הראשי בדף הבית", x.current)}${check("visible", "מוצג באתר", x.visible)}</div>`,
+      <div>${check("current", "הריליס הראשי בדף הבית", x.current)}${check("visible", "מוצג באתר", x.visible)}${isNew ? '<p class="soft">ריליס חדש מסומן מראש כראשי. כשמוסיפים ריליס ישן, הסימון יורד לבד לפי תאריך היציאה.</p>' : ""}</div>`,
     read: f => ({ title: val(f, "title"), artist: val(f, "artist"), cover: val(f, "image"), date: val(f, "date"), store: val(f, "store"), beatport: val(f, "beatport"), soundcloud: val(f, "soundcloud"), spotify: val(f, "spotify"), current: on(f, "current"), visible: on(f, "visible") }),
     onOpen(d, f) {
-      wirePicture(d); const go = $("#pull", d); if (!go) return; const inp = $("#paste", d);
-      const pull = () => busy(go, "מביא פרטים…", async () => { try { const p = await call("POST", "lookup", { url: inp.value }); if (p.title) f.elements.title.value = p.title; if (p.artist) f.elements.artist.value = p.artist; if (p.date) f.elements.date.value = p.date.length === 10 ? p.date : ""; f.elements[p.service].value = p.url; if (p.image) { const ref = await bring(p.image); if (ref) setPicture($(".pic", d), ref); } toast([!p.title && "שם", !p.artist && "אמן", !p.image && "עטיפה"].filter(Boolean).length ? `נשאר להשלים: ${[!p.title && "שם", !p.artist && "אמן", !p.image && "עטיפה"].filter(Boolean).join(", ")}` : "הפרטים מולאו"); } catch (e) { oops(e); } });
+      wirePicture(d); let own = false; const auto = () => { if (isNew && !own) f.elements.current.checked = leads(val(f, "date")); }; f.elements.current.addEventListener("change", () => { own = true; }); f.elements.date.addEventListener("change", auto);
+      const go = $("#pull", d); if (!go) return; const inp = $("#paste", d);
+      const pull = () => busy(go, "מביא פרטים…", async () => { try { const p = await call("POST", "lookup", { url: inp.value }); if (p.title) f.elements.title.value = p.title; if (p.artist) f.elements.artist.value = p.artist; if (p.date) f.elements.date.value = p.date.length === 10 ? p.date : ""; auto(); f.elements[p.service].value = p.url; if (p.image) { const ref = await bring(p.image); if (ref) setPicture($(".pic", d), ref); } toast([!p.title && "שם", !p.artist && "אמן", !p.image && "עטיפה"].filter(Boolean).length ? `נשאר להשלים: ${[!p.title && "שם", !p.artist && "אמן", !p.image && "עטיפה"].filter(Boolean).join(", ")}` : "הפרטים מולאו"); } catch (e) { oops(e); } });
       go.onclick = pull; inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); pull(); } };
     } });
 }
