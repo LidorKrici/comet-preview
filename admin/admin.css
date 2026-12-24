@@ -71,7 +71,22 @@ section+section{margin-top:40px}
 .shot{position:relative;border-radius:10px;overflow:hidden;background:var(--panel)}
 .shot .open{display:block;width:100%}.shot img{width:100%;aspect-ratio:1;object-fit:cover}
 .shot p{padding:9px 12px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mini{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}.mini:empty{display:none}.mini .tag{position:absolute;left:8px;top:8px}.mini .cut{display:block;width:100%;min-height:44px;font-size:15px}.works .drop{margin:0}.drop.busy{opacity:.6;pointer-events:none}
+.mini{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}.mini:empty{display:none}.mini .tag{position:absolute;left:8px;top:8px}
+.two-btn{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}.two-btn button{min-height:44px;font-size:15px}.two-btn button+button{border-right:1px solid var(--line)}
+.drop.busy{opacity:.6;pointer-events:none}
+
+/* ---------- One artist ---------- */
+.back{display:inline-flex;align-items:center;min-height:44px;margin-bottom:6px;color:var(--soft);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.row a.open,a.btn{text-decoration:none}.row a.open .edit{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.who h1{overflow-wrap:anywhere;min-width:0}.edit{flex:none;color:var(--soft);font-size:15px}
+.artist{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:40px 48px;align-items:start}
+.artist .wide,.artist .narrow{display:grid;gap:44px;min-width:0}.artist section{display:grid;gap:18px;min-width:0}.artist section>.sec{margin:0}
+.artist .pic .box{width:100%}.artist>.err,.artist>.savebar{grid-column:1/-1}.artist .savebar{z-index:2;border-top:1px solid var(--line)}.artist .savebar .bad{margin-right:auto}
+.adders{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.adders .drop{margin:0;align-content:center}
+.mine{display:grid;gap:10px}.mine li{display:flex;align-items:center;gap:12px}.mine .thumb{width:44px;height:44px}
+.work{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}.work form{display:grid;gap:18px}.work .go{margin:0}.work .go .bad{margin-right:auto}.work input{background:var(--bg)}
+.look img,.look video{display:block;max-width:100%;max-height:44vh;margin:auto;border-radius:10px}
+.swap{position:relative;justify-self:start}.swap input{position:absolute;opacity:0;width:1px;height:1px}.swap:focus-within{outline:2px solid var(--fg);outline-offset:2px}.swap.over{border-color:var(--ember-hi)}
 .shot .grip{position:absolute;top:8px;right:8px;width:42px;height:42px;border-radius:9px;background:rgba(11,9,11,.78);color:var(--fg)}
 .drop{display:grid;place-items:center;gap:6px;padding:30px 20px;margin-bottom:22px;border:1.5px dashed var(--line2);border-radius:14px;text-align:center;cursor:pointer;transition:background-color .16s var(--out),border-color .16s var(--out)}
 .drop.over,.pic.over{border-color:var(--ember-hi);background:#2a1413}
@@ -131,7 +146,7 @@ code{font:500 .92em ui-monospace,Consolas,monospace;padding:2px 7px;border-radiu
 .door form{width:min(400px,100%);display:grid;gap:18px}.door img{height:84px;width:auto;margin:0 0 12px}
 .door .btn{min-height:50px}.linky{justify-self:start;min-height:44px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px;color:var(--soft)}
 
-.toasts{position:fixed;inset:auto 50% 24px auto;transform:translateX(50%);gap:10px;width:max-content;max-width:calc(100vw - 32px);border:0;background:none;color:inherit;overflow:visible;pointer-events:none}.toasts:popover-open{display:grid}.toast button{pointer-events:auto}
+.toasts{position:fixed;inset:auto 50% 84px auto;transform:translateX(50%);gap:10px;width:max-content;max-width:calc(100vw - 32px);border:0;background:none;color:inherit;overflow:visible;pointer-events:none}.toasts:popover-open{display:grid}.toast button{pointer-events:auto}
 .toast{display:flex;align-items:center;gap:16px;padding:12px 18px;border-radius:12px;background:var(--fg);color:#120d0e;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.5);animation:pop .2s var(--out)}
 .toast.bad{background:#ffdcd2;color:#5c0d0b}
 .toast button{text-decoration:underline;text-underline-offset:4px;min-height:32px}
@@ -143,7 +158,8 @@ code{font:500 .92em ui-monospace,Consolas,monospace;padding:2px 7px;border-radiu
   .side .end{margin:0;display:flex}.side .end a,.side .end button{padding:0 10px;font-size:15px;width:auto}
   .side nav{order:3;display:flex;width:calc(100% + 28px);margin:4px -14px 0;padding:0 14px;overflow-x:auto;scrollbar-width:none}.side nav a{width:auto;white-space:nowrap;gap:8px;font-size:16px}
   main{padding-top:22px}
-  .has{display:none}
+  .has,.edit{display:none}
+  .artist{grid-template-columns:minmax(0,1fr)}.artist .narrow{grid-row:1}.artist .narrow section:nth-child(n+2){order:2}
   .editor{width:100vw;border:0}.editor .body,.editor header,.editor footer{padding-inline:18px}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .toasts{bottom:86px;width:calc(100vw - 32px)}

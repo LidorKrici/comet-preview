@@ -83,54 +83,41 @@ const start = () => {
   const pathAt = (s, o = V()) => o.set(.8006 * s - .0006 * s * s, .2802 * s + .0013 * s * s, -.5296 * s + .0009 * s * s);
   const uTime = { value: 0 }, uPulse = { value: 1 };
 
-  /* ------------------------------------------------------------------ nucleus: a rock that is also an eye */
+  /* ------------------------------------------------------------------ nucleus: a white planet that is also an eye, with the marks of the label's logo */
   const nucleus = new T.Group(); scene.add(nucleus);
   const nucMat = new T.ShaderMaterial({
-    uniforms: { uTime, uPupil: { value: .2 }, uEye: { value: 0 }, uHeat: { value: 1 }, uA: { value: lin("#7d0d0c") }, uB: { value: lin("#ffb38c") }, uRock: { value: lin("#2a2224") }, uRim: { value: lin("#ff4a33") }, uKey: { value: V(-.5, .7, .6).normalize() } },
-    vertexShader: `attribute float aEye;varying vec3 vL,vN,vW;varying float vE;
-      void main(){vL=position;vE=aEye;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: `uniform float uTime,uPupil,uEye,uHeat;uniform vec3 uA,uB,uRock,uRim,uKey;varying vec3 vL,vN,vW;varying float vE;${NOISE}
+    uniforms: { uTime, uPupil: { value: .2 }, uEye: { value: 0 }, uHeat: { value: 1 }, uA: { value: lin("#7d0d0c") }, uB: { value: lin("#ffb38c") }, uRim: { value: lin("#ff4a33") }, uKey: { value: V(-.5, .7, .6).normalize() } },
+    vertexShader: `varying vec3 vL,vN,vW;
+      void main(){vL=position;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader: `uniform float uTime,uPupil,uEye,uHeat;uniform vec3 uA,uB,uRim,uKey;varying vec3 vL,vN,vW;${NOISE}
+      const float IR=.5;
+      /* a crater of the logo: place on the disc, size. below 0 inside */
+      float mark(vec2 p,vec2 c,float r){return length(p-c)-r;}
       void main(){
         vec3 N=normalize(vN),E=normalize(cameraPosition-vW),d=normalize(vL);
-        float n=fbm(vL*5.),n2=fbm(vL*17.+3.);
-        N=normalize(N+(vec3(vn(vL*24.),vn(vL*24.+9.),vn(vL*24.+19.))-.5)*.55*(1.-vE));
-        float key=max(dot(N,uKey),0.),fr=pow(1.-max(dot(N,E),0.),2.6);
-        vec3 rock=uRock*(.35+1.5*n*n2*2.)*(.06+1.5*key);
-        float crack=smoothstep(.055,.0,abs(fbm(vL*3.1+11.)-.47))*smoothstep(.25,.6,n2);
-        rock+=uRim*crack*(.95+.5*sin(uTime*1.7+vL.x*6.))*uHeat;
-        rock+=uRim*fr*.42*uHeat;
-        float a=acos(clamp(d.z,-1.,1.)),IR=.66;
+        float a=acos(clamp(d.z,-1.,1.)),fr=pow(1.-max(dot(N,E),0.),3.);
+        float wrap=max((dot(N,uKey)+.5)/1.5,0.),far=smoothstep(.7,2.1,a);
+        vec3 ball=mix(vec3(.92,.875,.83),vec3(.78,.55,.48),far*.7)*(.94+.1*fbm(vL*3.));
+        /* three moons in a line above the pupil, a big crater, two small ones */
+        float m=min(min(mark(d.xy,vec2(0.,.545),.062),mark(d.xy,vec2(0.,.71),.05)),mark(d.xy,vec2(0.,.85),.036));
+        m=min(m,max(mark(d.xy,vec2(.47,.62),.2),dot(d.xy-vec2(.47,.62),vec2(.52,.85))-.055)); m=min(m,mark(d.xy,vec2(.6,-.42),.085)); m=min(m,max(mark(d.xy,vec2(-.34,-.68),.135),-dot(d.xy-vec2(-.34,-.68),vec2(-.6,.8))-.075));
+        float w=fwidth(m)+.004,pit=smoothstep(w,-w,m)*step(0.,d.z);
+        ball*=(.045+1.02*wrap*wrap)*(.3+.7*uEye); ball+=uRim*fr*.42*uHeat; ball*=1.-.4*smoothstep(.12,.0,a-IR);
+        ball=mix(ball,vec3(.012,.008,.009),pit); ball+=vec3(.5,.45,.4)*smoothstep(.022,.0,abs(m-.004))*(1.-pit)*.12*step(0.,d.z)*wrap;
         vec2 q=normalize(d.xy+1e-5);
         float fib=fbm(vec3(q*7.,a*3.-uTime*.04)),fine=vn(vec3(q*34.,a*4.));
         float rr=clamp((a-uPupil)/(IR-uPupil),0.,1.);
-        vec3 iris=mix(uB*1.05,uA*1.35,smoothstep(0.,.62,rr+(fib-.5)*.7));
+        vec3 iris=mix(uB*1.05,uA*1.35,smoothstep(0.,.66,rr+(fib-.5)*.6));
         iris*=.45+1.15*fib+.5*fine; iris*=smoothstep(1.02,.8,rr);
         iris*=smoothstep(uPupil-.015,uPupil+.035,a);
         vec3 H=normalize(uKey+E);
-        float sp=pow(max(dot(normalize(vN),H),0.),220.)*1.6;
+        float sp=pow(max(dot(normalize(vN),H),0.),420.)*2.4+pow(max(dot(normalize(vN),H),0.),26.)*.04;
         iris=iris*uEye+vec3(sp);
-        vec3 c=mix(rock,iris,smoothstep(IR+.03,IR-.03,a));
+        vec3 c=mix(ball+vec3(sp)*(1.-pit),iris,smoothstep(IR+.02,IR-.02,a));
         gl_FragColor=vec4(c,1.);}`
   });
   {
-    const hash = (x, y, z) => { let n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); };
-    const vn = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let f = x - i, g = y - j, h = z - k; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); h = h * h * (3 - 2 * h);
-      const m = (a, b, t) => a + (b - a) * t;
-      return m(m(m(hash(i, j, k), hash(i + 1, j, k), f), m(hash(i, j + 1, k), hash(i + 1, j + 1, k), f), g), m(m(hash(i, j, k + 1), hash(i + 1, j, k + 1), f), m(hash(i, j + 1, k + 1), hash(i + 1, j + 1, k + 1), f), g), h); };
-    const fbm = (x, y, z) => { let a = .5, s = 0; for (let o = 0; o < 5; o++) { s += a * vn(x, y, z); x = x * 2.03 + 7; y = y * 2.03 + 3; z = z * 2.03 + 5; a *= .5; } return s; };
-    let g = new T.IcosahedronGeometry(1, lite ? 26 : 44); g.deleteAttribute("uv"); g.deleteAttribute("normal"); g = T.mergeVertices(g, 1e-4);
-    const p = g.attributes.position, eye = new Float32Array(p.count), v = V();
-    const pits = Array.from({ length: 16 }, (_, i) => ({ d: V(rnd(i) - .5, rnd(i + 40) - .5, rnd(i + 80) - .72).normalize(), r: .16 + rnd(i + 120) * .26 }));
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i).normalize();
-      const a = Math.acos(clamp(v.z, -1, 1)), e = 1 - smooth(.6, .92, a); eye[i] = e;
-      let h = .84 + fbm(v.x * 1.5 + 9, v.y * 1.5, v.z * 1.5) * .42 + (fbm(v.x * 5, v.y * 5 + 4, v.z * 5) - .5) * .16;
-      for (const c of pits) { const q = Math.acos(clamp(v.dot(c.d), -1, 1)) / c.r; if (q < 1.25) h += -.13 * (1 - smooth(.35, 1, q)) + .05 * Math.exp(-Math.pow((q - 1.02) / .12, 2)); }
-      const lid = .07 * Math.exp(-Math.pow((a - .74) / .09, 2));
-      h = lerp(h + lid, .985, e); v.multiplyScalar(h); p.setXYZ(i, v.x, v.y, v.z);
-    }
-    g.setAttribute("aEye", new T.BufferAttribute(eye, 1)); g.computeVertexNormals();
-    const rock = new T.Mesh(g, nucMat); rock.scale.setScalar(.6); rock.castShadow = true; nucleus.add(rock); nucleus.userData.rock = rock;
+    const g = new T.SphereGeometry(1, 96, 64), ball = new T.Mesh(g, nucMat); ball.scale.setScalar(.76); ball.castShadow = true; nucleus.add(ball);
   }
 
   /* coma: the glow around the head */
@@ -149,7 +136,9 @@ const start = () => {
 
   /* ------------------------------------------------------------------ metal: logo strokes and the two orbits */
   const metal = new T.MeshPhysicalMaterial({ color: lin("#efe7e0"), metalness: 1, roughness: .24, envMapIntensity: 1.5, clearcoat: .4, clearcoatRoughness: .3 });
-  const nodeMat = new T.MeshPhysicalMaterial({ color: lin("#f3ece6"), metalness: .1, roughness: .25, clearcoat: 1, envMapIntensity: 1.1 });
+  const nodeMat = new T.ShaderMaterial({ uniforms: { uIn: { value: lin("#070506") }, uOut: { value: lin("#efe7e0") } },
+    vertexShader: `varying vec3 vN,vW;void main(){vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader: `uniform vec3 uIn,uOut;varying vec3 vN,vW;void main(){vec3 N=normalize(vN),E=normalize(cameraPosition-vW);float k=dot(N,E),w=fwidth(k)+.02;gl_FragColor=vec4(mix(uOut*(.7+.3*N.y),uIn+pow(max(dot(N,normalize(vec3(-.5,.7,.6)+E)),0.),90.)*.5,smoothstep(.6-w,.6+w,k)),1.);}` });
   const U = .01, shards = [];
   {
     const loader = new T.SVGLoader();
@@ -180,12 +169,27 @@ const start = () => {
     for (let i = 0; i <= N; i++) { const a = -i / N * Math.PI * 2, r = R - wid(a); i ? hole.lineTo(Math.cos(a) * r, Math.sin(a) * r) : hole.moveTo(r, 0); }
     shape.holes.push(hole);
     const g = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: depth * .36, bevelSize: lo * .5, bevelOffset: -lo * .5, bevelSegments: 2, curveSegments: 1 }); g.translate(0, 0, -depth / 2); return g; };
-    const wide = band(.035, .105, .07), thin = band(.012, .024, .03);
-    const ng = new T.SphereGeometry(.15, 32, 24);
-    [-1, 1].forEach(sg => {
-      const tilt = new T.Group(), spin = new T.Group(), m = new T.Mesh(wide, metal), l = new T.Mesh(thin, metal); m.castShadow = l.castShadow = true; spin.add(m, l);
-      const nodes = [0, Math.PI].map(a => { const n = new T.Mesh(ng, nodeMat); n.castShadow = true; n.userData.a = a; spin.add(n); return n; });
-      tilt.add(spin); orbits.add(tilt); rings.push({ tilt, spin, nodes, sg, R, wide: m, thin: l });
+    /* the wide rings: flat and grooved like the rings of a planet, and as wide as in the logo */
+    const LO = .105, HI = .3, thin = band(.012, .024, .03), SIZE = .19, ng = new T.SphereGeometry(SIZE, 40, 28);
+    const plate = seed => { const K = 44, M = 280, W = K + 1, pos = new Float32Array(W * M * 3), col = new Float32Array(W * M * 3), idx = [], A = lin("#f3ebe4"), B = lin("#c9a08e"), q = A.clone();
+      for (let i = 0; i < W; i++) { const u = i / K * 2 - 1, edge = Math.min(1, (1 - Math.abs(u)) * 8), z = .02 * edge + Math.sin(u * 19 + seed) * .0035 * edge, k = .62 + .38 * (.5 + .5 * Math.sin(u * 7.5 + seed)) - .1 * rnd(Math.floor(i / 5) * 7 + seed); q.copy(A).lerp(B, 1 - k).multiplyScalar(.8 + .25 * k);
+        for (let j = 0; j < M; j++) { const a = j / M * Math.PI * 2, r = R + (LO + HI * Math.pow(Math.sin(a), 2)) * u, o = (j * W + i) * 3; pos.set([Math.cos(a) * r, Math.sin(a) * r, z], o); col.set([q.r, q.g, q.b], o); if (i < K) { const t = ((j + 1) % M) * W + i, p = j * W + i; idx.push(p, p + 1, t + 1, p, t + 1, t); } } }
+      const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setAttribute("color", new T.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+    [-1, 1].forEach((sg, i) => {
+      /* where the two rings cross, seen from the camera, both open up: the four dark diamonds of the logo */
+      const mat = new T.MeshPhysicalMaterial({ color: lin("#ffffff"), vertexColors: true, metalness: .55, roughness: .27, envMapIntensity: 1.7, clearcoat: .6, clearcoatRoughness: .25, emissive: lin("#efe0d6"), emissiveIntensity: .16, side: T.DoubleSide, transparent: true, alphaTest: .03 }), other = { value: new T.Matrix4() }, moons = { value: [0, 1, 2, 3].map(() => V()) }, size = { value: SIZE };
+      mat.onBeforeCompile = p => { p.uniforms.uOther = other; p.uniforms.uMoon = moons; p.uniforms.uSize = size;
+        p.vertexShader = p.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vAt;varying vec2 vMe;").replace("#include <project_vertex>", "#include <project_vertex>\nvAt=(modelMatrix*vec4(transformed,1.)).xyz;vMe=position.xy;");
+        p.fragmentShader = p.fragmentShader.replace("#include <common>", `#include <common>
+          uniform mat4 uOther;uniform vec3 uMoon[4];uniform float uSize;varying vec3 vAt;varying vec2 vMe;
+          float inBand(vec2 p){float r=length(p),s=p.y/max(r,1e-4);return abs(r-${R})/(${LO}+${HI}*s*s);}`).replace("#include <color_fragment>", `#include <color_fragment>
+          vec3 o=(uOther*vec4(cameraPosition,1.)).xyz,dd=(uOther*vec4(vAt,1.)).xyz-o;float hitT=-o.z/(abs(dd.z)<1e-5?1e-5:dd.z);
+          if(hitT>0.){float k=inBand(o.xy+dd.xy*hitT),w=fwidth(k)*.9+.004;diffuseColor.a*=smoothstep(1.-w,1.+w,k);}
+          vec3 way=normalize(vAt-cameraPosition);for(int i=0;i<4;i++){float g=length(cross(way,uMoon[i]-cameraPosition)),w=fwidth(g)+.002;diffuseColor.a*=smoothstep(uSize-w,uSize+w,g);}
+          float me=inBand(vMe)*sign(length(vMe)-${R}),gw=fwidth(me)+.004;diffuseColor.a*=1.-.92*smoothstep(.035+gw,.035-gw,abs(me-.42));`); };
+      const tilt = new T.Group(), spin = new T.Group(), m = new T.Mesh(plate(i * 40 + 3), mat), l = new T.Mesh(thin, metal); m.castShadow = l.castShadow = true; m.renderOrder = 1; spin.add(m, l);
+      const nodes = [0, Math.PI].map(a => { const n = new T.Mesh(ng, nodeMat); n.castShadow = true; n.userData.a = a; n.renderOrder = 2; spin.add(n); return n; });
+      tilt.add(spin); orbits.add(tilt); rings.push({ tilt, spin, nodes, sg, R, wide: m, thin: l, other, moons, size });
     });
   }
 
@@ -312,7 +316,7 @@ const start = () => {
   function drawLabel() {
     const c = labelTex.image, x = c.getContext("2d"), f = '"Saira Extra Condensed","Arial Narrow",sans-serif';
     x.fillStyle = C.ember; x.fillRect(0, 0, 512, 512); x.strokeStyle = x.fillStyle = C.bone; x.lineWidth = 9;
-    x.save(); x.translate(256, 256); [-1, 1].forEach(s => { x.save(); x.rotate(s * .577); x.beginPath(); x.ellipse(0, 0, 132, 70, 0, 0, 6.3); x.stroke(); [-132, 132].forEach(n => { x.beginPath(); x.arc(n, 0, 12, 0, 6.3); x.fill(); }); x.restore(); }); x.restore();
+    x.save(); x.translate(256, 256); { const at = (q, a, k) => { const w = 128 + k * (6.9 + 19.7 * Math.sin(a) ** 2), X = Math.cos(a) * w, Y = Math.sin(a) * w * .515, c = Math.cos(q * .577), n = Math.sin(q * .577); return [X * c - Y * n, X * n + Y * c]; }; x.beginPath(); [-1, 1].forEach(q => [-1, 1].forEach(k => { for (let j = 0; j <= 90; j++) { const [X, Y] = at(q, j / 45 * Math.PI, k); j ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.closePath(); })); x.fill("evenodd"); const paint = x.fillStyle; [-1, 1].forEach(q => [0, Math.PI].forEach(a => { const [X, Y] = at(q, a, 0); x.beginPath(); x.arc(X, Y, 12, 0, 6.3); x.fillStyle = C.ember; x.fill(); x.lineWidth = 3; x.stroke(); x.fillStyle = paint; })); } x.restore();
     x.textAlign = "center"; x.font = `600 40px ${f}`; x.fillText("COMET COLLECTIVE", 256, 96, 300);
     if (front) { x.font = `600 40px ${f}`; x.fillText(front.a, 256, 420, 280); x.font = `300 36px ${f}`; x.fillText(front.t, 256, 460, 230); }
     labelTex.needsUpdate = true;
@@ -409,9 +413,9 @@ const start = () => {
     wall.visible = !space; sun.intensity = space ? .0001 : 2.4; sun.castShadow = !space;
     deck.visible = paper; nucleus.visible = !paper; crew.visible = space;
     metal.color.set(paper ? "#171011" : "#efe7e0"); metal.roughness = paper ? .3 : .24; metal.metalness = w === 2 ? .15 : 1; metal.envMapIntensity = paper ? 1.15 : w === 2 ? .7 : 1.5;
-    nodeMat.color.set(paper ? C.ember : "#f3ece6"); rings.forEach(r => { r.wide.visible = !paper; r.thin.visible = paper; r.nodes.forEach(n => n.scale.setScalar(paper ? .62 : 1)); });
+    nodeMat.uniforms.uIn.value.copy(lin(paper ? C.ember : "#070506")); nodeMat.uniforms.uOut.value.copy(lin(paper ? C.ember : "#efe7e0")); rings.forEach(r => { r.wide.visible = !paper; r.thin.visible = paper; r.nodes.forEach(n => n.scale.setScalar(paper ? .62 : 1)); });
     const n = nucMat.uniforms;
-    n.uA.value.set(w === 2 ? "#6e5148" : "#7d0d0c"); n.uB.value.set(w === 2 ? "#fff3e8" : "#ffb38c"); n.uRim.value.set(w === 2 ? "#3a0505" : "#ff4a33"); n.uRock.value.set(w === 2 ? "#1d1314" : "#2a2224");
+    n.uA.value.set(w === 2 ? "#6e5148" : "#7d0d0c"); n.uB.value.set(w === 2 ? "#fff3e8" : "#ffb38c"); n.uRim.value.set(w === 2 ? "#3a0505" : "#ff4a33");
     bloom.enabled = space; grade.uniforms.uSpace.value = space ? 1 : 0;
   }
 
@@ -581,13 +585,15 @@ const start = () => {
     orbits.position.set(0, 0, 0); let ringScale = Math.max(.001, ringIn);
     if (world === 1) { orbits.position.set(F.deck.x + (tall ? 0 : .7), F.deck.y, .1); ringScale = paperIn * (tall ? 1.66 : 1.86) * (S.paper > 1 ? 1 + (S.paper - 1) * 2.4 : 1); }
     if (world === 0 && S.crew > 0) ringScale *= 1 - .22 * Math.min(S.crew, 1);
-    orbits.scale.setScalar(ringScale);
+    const back = world === 0 && !S.path && !S.crew ? smooth(.02, .24, S.orbit) : 0; ringScale *= 1 - .16 * back;
+    orbits.scale.setScalar(ringScale); rings.forEach(r => { r.wide.material.color.setScalar(1 - .74 * back); r.wide.material.emissiveIntensity = .16 * (1 - back); r.wide.material.envMapIntensity = 1.7 * (1 - .6 * back); });
     rings.forEach((r, i) => {
       const wild = (1 - ringIn) * 7 + S.orbit * (4 + i) + (world === 1 ? time * .22 + i * .8 : 0) + (world === 0 && (S.path || S.crew) ? time * .25 : 0);
       r.tilt.rotation.set(0, 0, r.sg * .577 + wild * .25 * r.sg); r.spin.rotation.set(-1.03 + wild * r.sg, wild * .3, 0);
       const live = Math.sin(time * .5 + i) * .1 + (world === 2 ? 0 : time * .25 * Math.min(1, S.orbit * 2 + (world === 1 ? 1 : 0)));
       r.nodes.forEach(n => { const a = n.userData.a + live * r.sg; n.position.set(Math.cos(a) * r.R, Math.sin(a) * r.R, 0); });
     });
+    orbits.updateMatrixWorld(true); rings.forEach((r, i) => r.other.value.copy(rings[1 - i].wide.matrixWorld).invert()); { const at = rings.flatMap(r => r.nodes); rings.forEach(r => { at.forEach((n, i) => n.getWorldPosition(r.moons.value[i])); r.size.value = .19 * ringScale; }); }
 
     /* the logotype strokes: springs + scatter */
     const near = !tall && !S.path && (world === 2 || S.scatter < .35) && P.on;

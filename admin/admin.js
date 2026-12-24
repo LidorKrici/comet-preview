@@ -34,10 +34,18 @@ function door(setup) {
 
 /* ------------------------------------------------------------------ frame */
 async function load() { S = await call("GET", "all"); draw(); }
-const refresh = async () => { S = await call("GET", "all"); draw(true); };
+const refresh = async () => { S = await call("GET", "all"); if (!unsaved()) draw(true); };
+let guard = null, here = location.hash, listY = 0, nextFind = ""; const unsaved = () => !!(guard && guard());
+addEventListener("beforeunload", e => { if (unsaved()) e.preventDefault(); });
 const tab = () => { const t = location.hash.slice(2).split("/")[0]; return TABS.some(x => x[0] === t) ? t : "releases"; };
-addEventListener("hashchange", () => { find = ""; if (S) { draw(); scrollTo(0, 0); } });
+const sub = () => location.hash.slice(2).split("/")[1] || "";
+addEventListener("hashchange", async () => {
+  const to = location.hash, from = here; if (to === from || !S) { here = to; return; }
+  if (unsaved()) { history.replaceState(null, "", from); if (!(await ask("לצאת בלי לשמור?", "השינויים שעשית כאן יימחקו.", "יציאה בלי שמירה", "חזרה לעריכה"))) return; guard = null; location.hash = to; return; }
+  if (from === "#/artists") listY = scrollY; here = to; find = nextFind; nextFind = ""; draw(); scrollTo(0, to === "#/artists" && from.startsWith("#/artists/") ? listY : 0);
+});
 function draw(keep) {
+  guard = null; here = location.hash;
   const now = tab(), y = scrollY, fresh = live("messages").filter(m => !m.read).length;
   app.innerHTML = `<div class="frame">${demo ? '<p class="demo">גרסת הדגמה: אפשר לנסות הכול. השינויים נשמרים רק בדפדפן הזה.</p>' : ""}
     <aside class="side"><a class="logo" href="#/releases"><img src="${BASE}/assets/img/comet-logo.webp" alt="Comet Collective"></a>
@@ -72,9 +80,8 @@ const VIEW = {
       $("[data-hide]", li).onclick = async () => { try { await call("PUT", `finds/${f.id}`, { state: "hidden" }); await refresh(); } catch (e) { oops(e); } }; });
   },
   artists(m) {
-    const list = live("artists");
-    m.innerHTML = `<div class="top"><h1>אמנים</h1><button class="btn main" id="new">אמן חדש</button></div>${Object.entries(GROUPS).map(([k, t]) => { const l = list.filter(a => a.grp === k); return `<section><div class="sec"><h2>${t}</h2><span class="soft">${l.length}</span></div>${l.length ? `<ul class="rows" data-g="${k}">${l.map(a => { const n = Object.keys(a.links).length; return `<li class="row${a.visible ? "" : " off"}" data-id="${a.id}"><button class="grip" type="button" aria-label="שינוי המיקום של ${esc(a.name)}. חצים למעלה ולמטה"></button><button class="open" type="button">${thumb(a.photo, true)}<span class="txt"><b dir="auto">${esc(a.name)}</b><span>${[a.bio ? "יש טקסט" : "חסר טקסט", n ? (n === 1 ? "קישור אחד" : `${n} קישורים`) : "אין קישורים"].join(", ")}</span></span>${a.visible ? "" : '<span class="tag dim">מוסתר</span>'}</button></li>`; }).join("")}</ul>` : '<p class="soft">אין כאן אמנים כרגע, ולכן הקבוצה לא מוצגת באתר.</p>'}</section>`; }).join("")}`;
-    $("#new", m).onclick = () => editArtist(); m.onclick = e => { const o = e.target.closest(".open"); if (o) editArtist(list.find(a => a.id === +o.parentNode.dataset.id)); };
+    const list = live("artists"), id = sub(); if (id === "new") return artistPage(m, null); if (id) { const a = list.find(x => x.id === +id); if (a) return artistPage(m, a); history.replaceState(null, "", "#/artists"); here = location.hash; }
+    m.innerHTML = `<div class="top"><h1>אמנים</h1><a class="btn main" id="new" href="#/artists/new">אמן חדש</a></div>${Object.entries(GROUPS).map(([k, t]) => { const l = list.filter(a => a.grp === k); return `<section><div class="sec"><h2>${t}</h2><span class="soft">${l.length}</span></div>${l.length ? `<ul class="rows" data-g="${k}">${l.map(a => { const n = Object.keys(a.links).length; return `<li class="row${a.visible ? "" : " off"}" data-id="${a.id}"><button class="grip" type="button" aria-label="שינוי המיקום של ${esc(a.name)}. חצים למעלה ולמטה"></button><a class="open" href="#/artists/${a.id}">${thumb(a.photo, true)}<span class="txt"><b dir="auto">${esc(a.name)}</b><span>${[a.bio ? "יש טקסט" : "חסר טקסט", n ? (n === 1 ? "קישור אחד" : `${n} קישורים`) : "אין קישורים", a.works.length ? `${a.works.length} בגלריה` : ""].filter(Boolean).join(", ")}</span></span>${a.visible ? "" : '<span class="tag dim">מוסתר</span>'}<span class="edit" aria-hidden="true">עריכה</span></a></li>`; }).join("")}</ul>` : '<p class="soft">אין כאן אמנים כרגע, ולכן הקבוצה לא מוצגת באתר.</p>'}</section>`; }).join("")}`;
     $$(".rows", m).forEach(u => sortable(u, ids => order("artists")($$(".row", m).map(r => +r.dataset.id)) && ids));
   },
   gallery(m) {
@@ -150,8 +157,8 @@ function editor({ title, body, item, type, name, view, onOpen, read, after }) {
   if ($("[data-del]", d)) $("[data-del]", d).onclick = async () => { try { done = true; d.close(); await remove(type, item, name); } catch (x) { oops(x); } };
   document.body.append(d); d.showModal(); if (onOpen) onOpen(d, f); first = snap(); return d;
 }
-const picture = (label, ref) => `<label class="pic${ref ? " has-img" : ""}"><span>${label}</span><input type="file" accept="image/*"><input type="hidden" name="image" value="${esc(ref || "")}"><span class="box">${ref ? `<img src="${pic(ref)}" alt="">` : "בחירת תמונה,<br>או גרירה לכאן"}</span></label>`;
-function setPicture(el, ref) { $("[name=image]", el).value = ref; el.classList.toggle("has-img", !!ref); $(".box", el).innerHTML = ref ? `<img src="${pic(ref)}" alt="">` : "בחירת תמונה,<br>או גרירה לכאן"; }
+const picture = (label, ref) => `<label class="pic${ref ? " has-img" : ""}">${label ? `<span>${label}</span>` : ""}<input type="file" accept="image/*" aria-label="${label || "תמונה"}"><input type="hidden" name="image" value="${esc(ref || "")}"><span class="box">${ref ? `<img src="${pic(ref)}" alt="">` : "בחירת תמונה,<br>או גרירה לכאן"}</span></label>`;
+function setPicture(el, ref) { $("[name=image]", el).value = ref; $("[name=image]", el).dispatchEvent(new Event("input", { bubbles: true })); el.classList.toggle("has-img", !!ref); $(".box", el).innerHTML = ref ? `<img src="${pic(ref)}" alt="">` : "בחירת תמונה,<br>או גרירה לכאן"; }
 function wirePicture(d) { const el = $(".pic", d); dropZone(el, $("[type=file]", el), async ([f]) => { el.classList.add("busy"); try { const u = await upload(f, true); if (u) setPicture(el, u.ref); } catch (e) { oops(e); } el.classList.remove("busy"); }); }
 const url = (k, label, v) => `<label class="f"><span>${label}</span><input name="${k}" dir="ltr" inputmode="url" autocomplete="off" value="${esc(v || "")}"></label>`;
 const check = (k, label, on) => `<label class="check"><input type="checkbox" name="${k}"${on ? " checked" : ""}>${label}</label>`;
@@ -172,25 +179,56 @@ function editRelease(r = null, suggestion) {
       go.onclick = pull; inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); pull(); } };
     } });
 }
-/** Pictures and clips inside the artist sheet. Nothing is saved until the sheet is saved. */
+/* ------------------------------------------------------------------ one artist, one page */
 const tube = u => (/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/.exec(u || "") || [])[1];
-function wireWorks(d, get, set) {
-  const box = $(".works .grid", d), zone = $(".works .drop", d), label = $("b", zone), inp = $("#clip", d), idle = label.textContent;
-  const paint = () => { box.innerHTML = get().map((w, n) => { const what = w.v ? "סרטון" : "תמונה", src = w.i ? pic(w.i) : `https://i.ytimg.com/vi/${tube(w.v)}/hqdefault.jpg`; return `<li class="shot" data-id="${w.id}"><img src="${esc(src)}" loading="lazy" alt="${what} ${n + 1}">${w.v ? '<span class="tag">סרטון</span>' : ""}<button class="grip" type="button" aria-label="שינוי המיקום של ${what} ${n + 1}. מקשי החצים"></button><button class="cut" type="button" data-cut="${w.id}" aria-label="הסרת ${what} ${n + 1}">הסרה</button></li>`; }).join(""); };
-  const put = w => { const l = get(); set([...l, { ...w, id: l.reduce((m, x) => Math.max(m, x.id), -1) + 1 }]); paint(); };
+const words = s => ` ${String(s).toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `, creditedTo = name => { const n = words(name); return n.trim() ? live("releases").filter(r => words(r.artist).includes(n)) : []; };
+const still = (w, size) => w.i ? pic(w.i, size) : `https://i.ytimg.com/vi/${tube(w.v)}/hqdefault.jpg`;
+
+/** Pictures and clips of the artist. Nothing is saved until the page is saved. */
+function wireWorks(m, get, set) {
+  const box = $(".works .grid", m), zone = $(".works .drop", m), label = $("b", zone), inp = $("#clip", m), idle = label.textContent;
+  const paint = () => { $("#works-n", m).textContent = get().length || ""; box.innerHTML = get().map((w, n) => { const what = w.v ? "סרטון" : "תמונה"; return `<li class="shot" data-id="${w.id}"><button class="open" type="button" data-edit="${w.id}" aria-label="עריכת ${what} ${n + 1}"><img src="${esc(still(w))}" loading="lazy" alt=""><p>${w.c ? `<bdi>${esc(w.c)}</bdi>` : '<span class="soft">בלי שם</span>'}</p></button>${w.v ? '<span class="tag">סרטון</span>' : ""}<button class="grip" type="button" aria-label="שינוי המיקום של ${what} ${n + 1}. מקשי החצים"></button><div class="two-btn"><button type="button" data-edit="${w.id}">עריכה</button><button type="button" data-cut="${w.id}" aria-label="הסרת ${what} ${n + 1}">הסרה</button></div></li>`; }).join(""); m.dispatchEvent(new Event("input", { bubbles: true })); };
+  const put = w => { const l = get(); set([...l, { ...w, id: l.reduce((k, x) => Math.max(k, x.id), -1) + 1 }]); paint(); }, cut = id => { set(get().filter(w => w.id !== id)); paint(); };
   dropZone(zone, $("input", zone), async files => { let n = 0; zone.classList.add("busy"); for (const f of files) { label.textContent = `מעלה תמונה ${++n} מתוך ${files.length}`; try { const u = await upload(f, false); if (u) put({ i: u.ref, w: u.w, h: u.h }); } catch (e) { oops(e); } } label.textContent = idle; zone.classList.remove("busy"); });
   const add = () => { const id = tube(inp.value); if (!id) return toast("זה לא קישור לסרטון ביוטיוב.", { bad: true }); put({ v: inp.value.trim() }); inp.value = ""; box.lastElementChild.scrollIntoView({ block: "center" }); };
-  $("#add-clip", d).onclick = add; inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); add(); } };
-  box.onclick = e => { const b = e.target.closest("[data-cut]"); if (b) { set(get().filter(w => w.id !== +b.dataset.cut)); paint(); } };
-  sortable(box, ids => set(ids.map(i => get().find(w => w.id === i)))); paint();
+  $("#add-clip", m).onclick = add; inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); add(); } };
+  box.onclick = e => { const c = e.target.closest("[data-cut]"), o = e.target.closest("[data-edit]"); if (c) cut(+c.dataset.cut); else if (o) editWork(get().find(w => w.id === +o.dataset.edit), w => { set(get().map(x => (x.id === w.id ? w : x))); paint(); }, () => cut(+o.dataset.edit)); };
+  sortable(box, ids => { set(ids.map(i => get().find(w => w.id === i))); m.dispatchEvent(new Event("input", { bubbles: true })); }); paint();
 }
-function editArtist(a = null) {
-  const x = a || { visible: 1, grp: "musicians", links: {}, works: [] }; let works = x.works.map((w, id) => ({ ...w, id }));
-  editor({ title: x.id ? x.name : "אמן חדש", item: x, type: "artists", name: x.name, view: x.id && x.visible ? `${BASE}/artists/${x.slug}` : "", onOpen: d => { wirePicture(d); wireWorks(d, () => works, l => { works = l; }); },
-    body: `<label class="f"><span>שם</span><input name="name" dir="auto" maxlength="80" value="${esc(x.name)}"></label><div role="radiogroup" aria-label="סוג"><span class="f"><span>סוג</span></span><div class="seg">${Object.entries(ONE).map(([k, t]) => `<label><input type="radio" name="grp" value="${k}"${x.grp === k ? " checked" : ""}><span>${t}</span></label>`).join("")}</div></div>
-      <label class="f"><span>תחום (לא חובה)</span><input name="role" maxlength="80" dir="auto" value="${esc(x.role || "")}"><small>למשל Painter או VJ artist. אם משאירים ריק, מופיע שם הקבוצה.</small></label>${picture("תמונה", x.photo)}<label class="f"><span>כמה מילים על האמן</span><textarea name="bio" rows="6" dir="auto" maxlength="3000">${esc(x.bio)}</textarea><small>האתר באנגלית, אז כדאי לכתוב כאן באנגלית. שורה ריקה פותחת פסקה חדשה.</small></label>${Object.entries(LINK).map(([k, t]) => url(k, t, x.links[k])).join("")}
-      <fieldset class="works"><legend>גלריה וסרטונים</legend><p class="soft">מופיעים בעמוד האמן. גוררים כדי לשנות סדר.</p><label class="drop"><input type="file" accept="image/*" multiple><b>הוספת תמונות</b><span class="soft">אפשר לבחור כמה ביחד, או לגרור לכאן</span></label><div class="paste"><label class="f"><span>הוספת סרטון</span><input id="clip" dir="ltr" inputmode="url" autocomplete="off" placeholder="https://"><small>קישור לסרטון ביוטיוב.</small></label><div><button class="btn" type="button" id="add-clip">הוספת הסרטון</button></div></div><ul class="grid mini"></ul></fieldset>${check("visible", "מוצג באתר", x.visible)}`,
-    read: f => ({ name: val(f, "name"), grp: val(f, "grp"), role: val(f, "role"), bio: val(f, "bio"), photo: val(f, "image"), links: Object.fromEntries(Object.keys(LINK).map(k => [k, val(f, k)])), works: works.map(({ id, ...w }) => w), visible: on(f, "visible") }) });
+/** One picture or clip: its name, another file in its place, or out. */
+function editWork(w, done, cut) {
+  let now = { ...w }; const mine = /^f:/.test(w.v || ""), what = w.v ? "סרטון" : "תמונה";
+  const d = node(`<dialog class="box-dialog work" aria-label="עריכת ${what}"><form novalidate><h2>עריכת ${what}</h2><div class="look"></div>
+    ${w.v ? "" : '<label class="btn swap"><input type="file" accept="image/*"><span>החלפה בתמונה אחרת</span></label>'}${w.v && !mine ? url("v", "קישור לסרטון ביוטיוב", w.v) : ""}
+    <label class="f"><span>שם או תיאור קצר</span><input name="c" dir="auto" maxlength="200" value="${esc(w.c || "")}"><small>לא חובה. מופיע באתר מתחת ל${what} כשפותחים בגדול.</small></label>
+    <div class="go"><button class="btn main">אישור</button><button class="btn" type="button" data-x>ביטול</button><button class="btn quiet bad" type="button" data-out>הסרה</button></div></form></dialog>`), look = $(".look", d), f = $("form", d);
+  const paint = () => { look.innerHTML = mine ? `<video src="${BASE}/assets/video/${esc(now.v.slice(2))}.mp4" poster="${esc(still(now, "l"))}" controls playsinline preload="none"></video>` : `<img src="${esc(still(now, "l"))}" alt="">`; }; paint();
+  const swap = $(".swap", d); if (swap) dropZone(swap, $("input", swap), async ([file]) => { const t = $("span", swap), old = t.textContent; t.textContent = "מעלה…"; try { const u = await upload(file, false); if (u) { now = { ...now, i: u.ref, w: u.w, h: u.h }; paint(); } } catch (e) { oops(e); } t.textContent = old; });
+  $("[data-x]", d).onclick = () => d.close(); $("[data-out]", d).onclick = () => { d.close(); cut(); }; d.onclose = () => d.remove();
+  f.onsubmit = e => { e.preventDefault(); const c = val(f, "c").trim(); if (f.elements.v) { if (!tube(val(f, "v"))) return toast("זה לא קישור לסרטון ביוטיוב.", { bad: true }); now.v = val(f, "v").trim(); } delete now.c; if (c) now.c = c; d.close(); done(now); };
+  document.body.append(d); d.showModal();
+}
+function artistPage(m, a) {
+  const x = a || { visible: 1, grp: "musicians", links: {}, works: [] }, mine = a ? creditedTo(a.name) : []; let works = x.works.map((w, id) => ({ ...w, id }));
+  m.innerHTML = `<a class="back" href="#/artists">כל האמנים</a>
+    <div class="top who">${thumb(x.photo, true)}<h1><bdi>${a ? esc(a.name) : "אמן חדש"}</bdi></h1>${a && !a.visible ? '<span class="tag dim">מוסתר</span>' : ""}${a && a.visible ? `<a class="btn" href="${BASE}/artists/${a.slug}" target="_blank">לצפייה באתר</a>` : ""}</div>
+    <form class="artist" novalidate><div class="wide">
+      <section><h2>פרטים</h2><div class="pair"><label class="f"><span>שם</span><input name="name" dir="auto" maxlength="80" value="${esc(x.name)}"></label><label class="f"><span>תחום (לא חובה)</span><input name="role" maxlength="80" dir="auto" value="${esc(x.role || "")}"><small>למשל Painter או VJ artist.</small></label></div>
+        <div role="radiogroup" aria-label="סוג"><span class="f"><span>סוג</span></span><div class="seg">${Object.entries(ONE).map(([k, t]) => `<label><input type="radio" name="grp" value="${k}"${x.grp === k ? " checked" : ""}><span>${t}</span></label>`).join("")}</div></div>
+        <label class="f"><span>ביוגרפיה</span><textarea name="bio" rows="12" dir="auto" maxlength="3000">${esc(x.bio)}</textarea><small>האתר באנגלית, אז כדאי לכתוב כאן באנגלית. שורה ריקה פותחת פסקה חדשה.</small></label></section>
+      <section class="works"><div class="sec"><h2>גלריה וסרטונים</h2><span class="soft" id="works-n"></span></div><p class="soft">גוררים כדי לשנות סדר. לחיצה על תמונה פותחת אותה לעריכה, להחלפה או להסרה.</p>
+        <div class="adders"><label class="drop"><input type="file" accept="image/*" multiple><b>הוספת תמונות</b><span class="soft">אפשר לבחור כמה ביחד, או לגרור לכאן</span></label><div class="paste"><label class="f"><span>הוספת סרטון מיוטיוב</span><input id="clip" dir="ltr" inputmode="url" autocomplete="off" placeholder="https://"></label><div><button class="btn" type="button" id="add-clip">הוספת הסרטון</button></div></div></div><ul class="grid mini"></ul></section></div>
+      <div class="narrow"><section><h2>תמונה ראשית</h2>${picture("", x.photo)}<p class="soft">לחיצה על התמונה מחליפה אותה.</p>${check("visible", "מוצג באתר", x.visible)}</section>
+        <section><h2>קישורים</h2>${Object.entries(LINK).map(([k, t]) => url(k, t, x.links[k])).join("")}</section>
+        ${a ? `<section><h2>ריליסים באתר</h2>${mine.length ? `<ul class="mine">${mine.slice(0, 5).map(r => `<li>${thumb(r.cover)}<span dir="auto">${esc(r.title)}</span></li>`).join("")}</ul><button class="btn" type="button" id="mine">${mine.length === 1 ? "לעריכת הריליס" : `לכל ${mine.length} הריליסים`}</button>` : '<p class="soft">אין כרגע. ריליס מתחבר לכאן לבד כששם האמן בו זהה לשם שלמעלה.</p>'}</section>` : ""}</div>
+      <p class="err" role="alert" hidden></p><div class="savebar"><button class="btn main">${a ? "שמירת השינויים" : "הוספה לאתר"}</button><span class="soft" id="state" role="status"></span>${a ? '<button class="btn quiet bad" type="button" data-del>מחיקת האמן</button>' : ""}</div></form>`;
+  const f = $("form.artist", m), err = $(".err", f), state = $("#state", m);
+  const read = () => ({ name: val(f, "name"), grp: val(f, "grp"), role: val(f, "role"), bio: val(f, "bio"), photo: val(f, "image"), links: Object.fromEntries(Object.keys(LINK).map(k => [k, val(f, k)])), works: works.map(({ id, ...w }) => w), visible: on(f, "visible") }), snap = () => JSON.stringify(read());
+  wirePicture(f); wireWorks(f, () => works, l => { works = l; }); const first = snap(), mark = () => { state.textContent = snap() !== first ? "יש שינויים שלא נשמרו" : a ? "הכול שמור" : ""; }; mark();
+  f.addEventListener("input", mark); f.addEventListener("change", mark); guard = () => m.isConnected && snap() !== first;
+  f.onsubmit = e => { e.preventDefault(); err.hidden = true; busy($(".savebar .main", f), "שומר…", async () => { try { const r = await call(a ? "PUT" : "POST", a ? `artists/${a.id}` : "artists", read()); guard = null; if (!a) history.replaceState(null, "", `#/artists/${r.id}`); await refresh(); toast(a ? "נשמר ומופיע באתר" : "האמן נוסף. אפשר להמשיך לערוך כאן."); } catch (z) { if (z.status === 401) return oops(z); err.textContent = z.message; err.hidden = false; err.scrollIntoView({ block: "center" }); if (!(z instanceof ApiError)) console.error(z); } }); };
+  if ($("#mine", m)) $("#mine", m).onclick = () => { nextFind = a.name; location.hash = "#/releases"; };
+  if (a) $("[data-del]", f).onclick = async () => { try { guard = null; history.replaceState(null, "", "#/artists"); await remove("artists", a, a.name); } catch (z) { oops(z); } };
 }
 function editShot(g) {
   editor({ title: "עריכת תמונה", item: g, type: "gallery", name: "התמונה", body: `<img src="${pic(g.image, "l")}" alt="" style="border-radius:10px;max-height:46vh"><label class="f"><span>כיתוב</span><input name="caption" dir="auto" maxlength="200" value="${esc(g.caption)}"><small>לא חובה. מופיע מתחת לתמונה.</small></label>${check("visible", "מוצג באתר", g.visible)}`,

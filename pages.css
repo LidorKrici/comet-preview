@@ -14,7 +14,7 @@
 .sub h1{font:300 clamp(2.7rem,4.2vw,3.8rem)/1 var(--display);letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
 .sub h2{font:300 clamp(1.8rem,2.4vw,2.2rem)/1.1 var(--display)}
 .sub .actions{margin-top:28px}
-.mark{display:block;width:100%;height:auto;overflow:visible}.mark .pupil{fill:var(--page)}
+.mark{display:block;width:100%;height:auto;overflow:visible}.mark .moon{fill:var(--page)}
 input,select,textarea{font:inherit;color:inherit}
 
 /* ---------- Page heading ---------- */
@@ -31,7 +31,7 @@ label,.kinds legend{display:block;font-size:15px;font-weight:500;margin-bottom:7
 /* ---------- Lists: releases and artists ---------- */
 .art{display:block;aspect-ratio:1;overflow:hidden;border-radius:6px;background:var(--card)}
 .art img,.pic img{display:block;width:100%;height:100%;object-fit:cover}
-.blank{display:grid;place-items:center;width:100%;height:100%;padding:27%;color:rgba(233,226,218,.3)}.blank .pupil,.pic .pupil{fill:var(--card)}
+.blank{display:grid;place-items:center;width:100%;height:100%;padding:27%;color:rgba(233,226,218,.3)}.blank .moon,.pic .moon{fill:var(--card)}
 .rows{list-style:none;border-top:1px solid var(--quiet)}
 .rows>li{display:flex;align-items:center;gap:24px;border-bottom:1px solid var(--quiet)}
 .rows>li[hidden]{display:none}
