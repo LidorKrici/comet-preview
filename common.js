@@ -19,3 +19,5 @@
     $(".frame", el).replaceChildren(f);
   }));
 })();
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
