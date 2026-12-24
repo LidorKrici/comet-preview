@@ -1,0 +1,152 @@
+:root{
+  --bg:#050407; --bg2:#0d0a10; --text:#f5f2f3; --muted:#a9a1a6; --line:#2a2226;
+  --red:#a3191a; --red-hi:#d4262a; --red-glow:rgba(163,25,26,.55);
+  --glass:rgba(255,255,255,.04); --glass-line:rgba(255,255,255,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:Poppins,system-ui,sans-serif;font-weight:300;line-height:1.6;overflow-x:hidden}
+a{color:inherit;text-decoration:none;transition:color .2s}
+a:hover{color:var(--red-hi)}
+img{display:block;max-width:100%}
+::selection{background:var(--red);color:#fff}
+
+/* ---------- Animated sky ---------- */
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.vignette{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% -10%,rgba(163,25,26,.18),transparent 55%),radial-gradient(ellipse at 50% 120%,rgba(163,25,26,.10),transparent 60%)}
+header,section,main,footer,.bookrow,.roster{position:relative;z-index:1}
+
+/* ---------- Header ---------- */
+header{position:sticky;top:0;z-index:20;background:rgba(5,4,7,.72);backdrop-filter:blur(14px) saturate(140%);border-bottom:1px solid var(--glass-line)}
+.head{max-width:1100px;margin:0 auto;padding:10px 16px;display:grid;grid-template-columns:auto 1fr;gap:8px 24px;align-items:center}
+.logo img{height:56px;width:auto;filter:drop-shadow(0 0 10px rgba(163,25,26,.0));transition:filter .3s}
+.logo:hover img{filter:drop-shadow(0 0 14px var(--red-glow))}
+nav{grid-column:1/-1;display:flex;justify-content:flex-end;gap:6px;overflow-x:auto;white-space:nowrap;font-family:"Fira Sans",sans-serif;font-weight:500;font-size:15px;padding-bottom:4px;scrollbar-width:none}
+nav a{position:relative;padding:6px 12px;border-radius:999px}
+nav a::after{content:"";position:absolute;left:12px;right:12px;bottom:2px;height:2px;background:var(--red-hi);transform:scaleX(0);transition:transform .25s;border-radius:2px}
+nav a:hover::after,nav a.on::after{transform:scaleX(1)}
+nav a.on{color:var(--red-hi)}
+
+/* ---------- Radio (click-to-load Spotify) ---------- */
+.radio{justify-self:end;width:min(460px,100%);height:80px;border-radius:16px;overflow:hidden;
+  background:linear-gradient(120deg,rgba(163,25,26,.25),rgba(255,255,255,.03));border:1px solid var(--glass-line);
+  display:flex;align-items:center;gap:14px;padding:0 16px;cursor:pointer;font:inherit;color:inherit;text-align:left;transition:border-color .2s,box-shadow .2s}
+.radio:hover{border-color:var(--red);box-shadow:0 0 24px var(--red-glow)}
+.radio .pp{flex:0 0 46px;height:46px;border-radius:50%;background:var(--red);display:grid;place-items:center;box-shadow:0 0 0 0 var(--red-glow);animation:pulse 2.4s infinite}
+.radio .pp svg{margin-left:3px}
+.radio b{display:block;font:600 15px "Fira Sans",sans-serif}
+.radio small{color:var(--muted);font-size:12px}
+.radio .eq{margin-left:auto;display:flex;gap:3px;align-items:flex-end;height:22px}
+.radio .eq i{width:3px;background:var(--red-hi);border-radius:2px;height:30%;opacity:.7}
+.radio:hover .eq i{animation:eq 1s infinite ease-in-out}
+.radio .eq i:nth-child(2){animation-delay:.15s}.radio .eq i:nth-child(3){animation-delay:.3s}.radio .eq i:nth-child(4){animation-delay:.45s}
+.radio iframe{width:100%;height:80px;border:0}
+.radio.loaded{padding:0;cursor:default;background:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 var(--red-glow)}70%{box-shadow:0 0 0 12px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes eq{0%,100%{height:25%}50%{height:100%}}
+
+/* ---------- Hero slider ---------- */
+.hero{position:relative;height:min(62vh,560px);overflow:hidden;background:#000}
+.slide{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transform:scale(1.06);transition:opacity 1.2s,transform 7s linear}
+.slide.on{opacity:1;transform:scale(1)}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,var(--bg));pointer-events:none}
+.arrow{position:absolute;z-index:2;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.35);backdrop-filter:blur(6px);border:1px solid var(--glass-line);color:#fff;font-size:26px;cursor:pointer;transition:background .2s,border-color .2s}
+.arrow:hover{background:var(--red);border-color:var(--red)}
+.arrow.l{left:14px}.arrow.r{right:14px}
+.dots{position:absolute;z-index:2;bottom:22px;left:0;right:0;display:flex;justify-content:center;gap:8px}
+.dots i{width:22px;height:3px;border-radius:2px;background:#fff5;transition:background .3s,width .3s}
+.dots i.on{background:var(--red-hi);width:40px}
+
+/* ---------- Buttons ---------- */
+.btn{position:relative;display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:14px;
+  border:1px solid var(--glass-line);background:var(--glass);backdrop-filter:blur(8px);
+  font:500 15px "Fira Sans",sans-serif;letter-spacing:.02em;transition:transform .2s,border-color .2s,box-shadow .2s,color .2s,background .2s;overflow:hidden}
+.btn::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.18) 50%,transparent 70%);transform:translateX(-120%);transition:transform .6s}
+.btn:hover::before{transform:translateX(120%)}
+.btn:hover{transform:translateY(-3px);border-color:var(--red);color:#fff;box-shadow:0 10px 30px -10px var(--red-glow)}
+.btn:active{transform:translateY(0) scale(.97);background:var(--red)}
+.btn.main{background:linear-gradient(135deg,var(--red-hi),var(--red));border-color:transparent;box-shadow:0 8px 28px -8px var(--red-glow),inset 0 1px 0 rgba(255,255,255,.25)}
+.btn.main:hover{box-shadow:0 14px 40px -8px var(--red-glow),inset 0 1px 0 rgba(255,255,255,.3)}
+
+/* ---------- Current release ---------- */
+.current{text-align:center;padding:56px 16px 40px}
+.current h1{font-family:"Fira Sans",sans-serif;font-weight:600;font-size:clamp(28px,4vw,42px);line-height:1.25;margin-bottom:30px}
+.current h1 em{font-style:normal;color:var(--red-hi);text-shadow:0 0 24px var(--red-glow)}
+.tilt-wrap{perspective:1000px;width:min(460px,100%);margin:0 auto 28px}
+.cover{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;box-shadow:0 30px 60px -20px #000,0 0 60px -10px var(--red-glow);transition:transform .15s ease-out}
+.cover.ph{text-align:left}
+.buy{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+
+/* ---------- Latest releases ---------- */
+.latest{padding:20px 0 30px}
+.latest h3{max-width:1100px;margin:0 auto 16px;padding:0 16px;font-weight:300;letter-spacing:.12em;font-size:14px;text-transform:uppercase;color:var(--muted)}
+.latest h3 span{color:var(--red-hi)}
+.carousel{position:relative}
+.track{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:14px 16px 12px;scrollbar-width:none;perspective:1200px}
+.track::-webkit-scrollbar{display:none}
+.rel{flex:0 0 min(270px,72vw);scroll-snap-align:start;position:relative;transform-style:preserve-3d;transition:transform .25s ease-out}
+.rel:hover{transform:translateY(-6px) rotateX(4deg)}
+.art{aspect-ratio:1;width:100%;object-fit:cover;background:#1a1416;border-radius:10px;box-shadow:0 18px 40px -18px #000;transition:box-shadow .25s}
+.rel:hover .art{box-shadow:0 22px 50px -16px #000,0 0 0 1px var(--red),0 0 30px -6px var(--red-glow)}
+.ph{aspect-ratio:1;display:flex;flex-direction:column;justify-content:flex-end;padding:14px;font-family:"Fira Sans",sans-serif;text-transform:uppercase;letter-spacing:.05em;border-radius:10px}
+.ph b{font-size:15px}.ph span{font-size:12px;opacity:.8}
+.overlay{position:absolute;inset:0;bottom:auto;aspect-ratio:1;border-radius:10px;background:linear-gradient(180deg,rgba(5,4,7,.2),rgba(5,4,7,.88));display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:8px;padding:16px;opacity:0;transition:opacity .25s}
+.rel:hover .overlay,.rel:focus-within .overlay{opacity:1}
+.overlay a{text-align:center;padding:9px;border-radius:10px;border:1px solid var(--glass-line);background:rgba(255,255,255,.06);backdrop-filter:blur(6px);font:500 14px "Fira Sans",sans-serif;transform:translateY(8px);transition:transform .25s,background .2s,border-color .2s,color .2s}
+.rel:hover .overlay a{transform:none}
+.overlay a:nth-child(2){transition-delay:.04s}.overlay a:nth-child(3){transition-delay:.08s}
+.overlay a:first-child{background:var(--red);border-color:var(--red)}
+.overlay a:hover{border-color:var(--red-hi);color:#fff;background:rgba(163,25,26,.5)}
+.cap{font-size:13px;margin-top:10px;color:var(--muted);transition:color .2s}
+.rel:hover .cap{color:var(--red-hi)}
+.nav-btn{position:absolute;z-index:3;top:calc(50% - 16px);transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);border:1px solid var(--glass-line);color:#fff;font-size:24px;cursor:pointer;transition:background .2s,border-color .2s}
+.nav-btn:hover{background:var(--red);border-color:var(--red)}
+.nav-btn.l{left:8px}.nav-btn.r{right:8px}
+@media (hover:none){
+  .overlay{opacity:1;background:linear-gradient(transparent 40%,rgba(5,4,7,.9));flex-direction:row;flex-wrap:wrap;justify-content:center;padding:10px}
+  .overlay a{transform:none;padding:6px 10px;font-size:12px}
+  .rel:hover{transform:none}
+}
+
+/* ---------- Book + about ---------- */
+.bookrow{max-width:760px;margin:20px auto 0;padding:0 16px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.book{padding:16px 28px;font-size:16px}
+.tag{color:var(--muted);letter-spacing:.12em;font-size:13px;text-transform:uppercase}
+.about{max-width:760px;margin:0 auto;text-align:center;padding:48px 16px 28px}
+.about h2{font-family:"Fira Sans",sans-serif;font-weight:600;font-size:clamp(28px,4vw,42px);margin-bottom:18px}
+.about p{font-size:15px;color:#ddd}
+.about .we{margin-top:20px;font:600 24px "Fira Sans",sans-serif;letter-spacing:.18em;color:var(--red-hi);text-shadow:0 0 30px var(--red-glow)}
+.roster{max-width:760px;margin:0 auto;padding:0 16px}
+.roster img{width:100%;border-radius:12px;border:1px solid rgba(163,25,26,.5);box-shadow:0 0 50px -15px var(--red-glow)}
+
+/* ---------- Videos (click-to-load) ---------- */
+.videos{max-width:1100px;margin:48px auto 0;padding:0 16px}
+.videos h3{font-weight:300;letter-spacing:.12em;font-size:14px;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px}
+.yt{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000 center/cover no-repeat;border:1px solid var(--glass-line);cursor:pointer;box-shadow:0 20px 50px -25px #000;transition:border-color .2s,box-shadow .2s,transform .2s}
+.yt:hover{border-color:var(--red);box-shadow:0 0 40px -10px var(--red-glow);transform:translateY(-3px)}
+.yt::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.6))}
+.yt .play{position:absolute;inset:0;margin:auto;width:72px;height:72px;border-radius:50%;background:var(--red);display:grid;place-items:center;box-shadow:0 0 0 8px rgba(163,25,26,.25);transition:transform .2s}
+.yt:hover .play{transform:scale(1.08)}
+.yt .play svg{margin-left:4px}
+.yt .vt{position:absolute;left:14px;right:14px;bottom:12px;font:500 14px "Fira Sans",sans-serif}
+.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.yt.loaded{cursor:default;transform:none}
+
+footer{max-width:1100px;margin:0 auto;padding:48px 16px 30px;text-align:center}
+.social{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-bottom:18px;font-family:"Fira Sans",sans-serif;font-size:14px}
+.social a{padding:8px 16px;border-radius:999px;border:1px solid var(--glass-line);background:var(--glass);transition:border-color .2s,color .2s,box-shadow .2s}
+.social a:hover{border-color:var(--red);box-shadow:0 0 18px -4px var(--red-glow)}
+footer p{font-size:12px;color:var(--muted)}
+
+@media (max-width:720px){
+  .head{grid-template-columns:1fr}
+  .logo{justify-self:center}
+  .radio{justify-self:center}
+  nav{justify-content:flex-start}
+  .bookrow{justify-content:center;text-align:center}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}

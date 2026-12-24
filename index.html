@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comet Collective</title>
+<meta name="description" content="Comet Collective is a community and record label where artists worldwide release their art and music.">
+<meta name="theme-color" content="#050407">
+<link rel="stylesheet" href="home.css">
+<script>if(window.WebGL2RenderingContext&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.className+=" live"</script>
+<meta name="robots" content="noindex,nofollow">
+</head>
+<body>
+<a class="skip" href="#release">Skip to the new release</a>
+
+<div id="journey">
+  <div class="stage" data-world="space">
+    <canvas id="gl" aria-hidden="true"></canvas>
+
+    <header class="bar">
+      <a class="bar-logo" href="#hero" data-go="hero"><img src="assets/img/comet-logo-slogan.png" width="508" height="190" alt="Comet Collective, home"></a>
+      <nav class="links" aria-label="Main">
+        <a href="#releases" data-go="tail">Releases</a>
+        <a href="#roster" data-go="crew0">Musicians</a>
+        <a href="#roster" data-go="crew2">Art</a>
+        <a href="#roster" data-go="crew3">Flow</a>
+        <a href="https://cometcollective.ampsuite.com/store" target="_blank" rel="noopener">Music store</a>
+        <a href="#booking" data-go="finale">Booking</a>
+      </nav>
+      <button class="btn small radio" type="button" aria-expanded="false" aria-controls="radio-panel">
+        <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>Comet Radio
+      </button>
+      <button class="btn small menu" type="button" aria-haspopup="dialog">Menu</button>
+    </header>
+    <div class="radio-panel" id="radio-panel" hidden></div>
+
+    <svg class="orbit" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="24" rx="21" ry="21"/><circle class="orbit-comet" cx="24" cy="3" r="3"/></svg>
+
+    <main>
+      <section class="panel hero" id="hero" aria-labelledby="t-hero">
+        <h1 id="t-hero"><img src="assets/img/comet-logo-slogan.png" width="508" height="190" alt="Comet Collective"></h1>
+        <div class="hero-copy">
+          <p>A community and record label where artists worldwide release their art and music.</p>
+          <div class="actions">
+            <a class="btn main" href="#release" data-go="release">Hear the new release</a>
+            <a class="btn" href="#booking" data-go="finale">Book an artist</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel you" id="about" aria-label="About Comet Collective">
+        <p class="display">For us you are a&nbsp;comet.</p>
+        <p class="lead">This platform was built for our comets to release music, play at events and be part of something bigger we build together.</p>
+      </section>
+
+      <section class="panel release" id="release" aria-labelledby="t-release">
+        <h2 class="display" id="t-release"></h2>
+        <p class="lead"></p>
+        <div class="actions"></div>
+      </section>
+
+      <section class="panel tail" id="releases" aria-labelledby="t-tail">
+        <h2 class="display" id="t-tail"><span data-count>93</span> releases, one&nbsp;tail.</h2>
+        <div class="tail-foot">
+          <a class="now" id="now" href="releases.html"><span class="now-title"></span><span class="now-artist"></span></a>
+          <a class="btn" href="releases.html">See all releases</a>
+        </div>
+        <div class="cover-grid" id="cover-grid"></div>
+      </section>
+
+      <section class="panel crew" id="roster" aria-labelledby="t-crew">
+        <h2 id="t-crew">Artist roster 2026</h2>
+        <div class="groups">
+          <div class="group">
+            <h3>Musicians</h3>
+            <ul>
+              <li>Artyshock</li><li>Elastic</li><li>Exyoma</li><li>Hazui</li><li>Groovity</li><li>Groovy Nonsense</li><li>Jahrin</li>
+              <li>Leex</li><li>Mementomor</li><li>Tektro</li><li>Reidak</li><li>OneMountain</li><li>Widox</li><li>Zapta</li>
+            </ul>
+          </div>
+          <div class="group"><h3>DJs</h3><ul><li>Benleben</li><li>Ethereal</li><li>Ina</li><li>Little Rose</li></ul></div>
+          <div class="group"><h3>Art</h3><ul><li>Avigu Art</li><li>Diana D-Box</li><li>Dreamnyx</li><li>Empty Kid</li><li>Jessinkaa</li><li>Yaakov Krechin</li></ul></div>
+          <div class="group"><h3>Flow</h3><ul><li>Orel Malka</li><li>Yuval Raz</li><li>Yifat Herzog</li><li>Tomer Wasserman</li></ul></div>
+        </div>
+      </section>
+
+      <section class="panel watch" id="watch" aria-labelledby="t-watch">
+        <h2 class="display" id="t-watch">Watch them land.</h2>
+        <a class="yt a" data-id="cIDK_5qvI5g" data-start="1156" href="https://www.youtube.com/watch?v=cIDK_5qvI5g&amp;t=1156s" target="_blank" rel="noopener">
+          <span class="frame"><img src="https://i.ytimg.com/vi/cIDK_5qvI5g/maxresdefault.jpg" width="1280" height="720" alt="" loading="lazy"></span>
+          <span class="cap">Bigitam at Ozora Festival 2024</span>
+        </a>
+        <a class="yt b" data-id="CxpoS8XfOZ8" href="https://www.youtube.com/watch?v=CxpoS8XfOZ8" target="_blank" rel="noopener">
+          <span class="frame"><img src="https://i.ytimg.com/vi/CxpoS8XfOZ8/maxresdefault.jpg" width="1280" height="720" alt="" loading="lazy"></span>
+          <span class="cap">Comet Collective</span>
+        </a>
+      </section>
+
+      <section class="panel finale" id="booking" aria-labelledby="t-finale">
+        <h2 class="display" id="t-finale">We are <span class="vh">Comet.</span></h2>
+        <div class="finale-foot">
+          <p class="lead">Want a comet at your event, or your music on the label?</p>
+          <div class="actions"><a class="btn main" href="https://www.instagram.com/comet_musicians/" target="_blank" rel="noopener">Write to us on Instagram</a></div>
+          <nav class="social" aria-label="Comet Collective elsewhere">
+            <a href="https://open.spotify.com/playlist/5T09gkFZICaeryn95zBhck" target="_blank" rel="noopener">Spotify</a>
+            <a href="https://soundcloud.com/comet-collective" target="_blank" rel="noopener">SoundCloud</a>
+            <a href="https://www.beatport.com/label/comet-musicians/101053" target="_blank" rel="noopener">Beatport</a>
+            <a href="https://www.youtube.com/@cometmusicians" target="_blank" rel="noopener">YouTube</a>
+            <a href="https://www.facebook.com/cometmusicians" target="_blank" rel="noopener">Facebook</a>
+          </nav>
+          <p class="legal">© 2026 Comet Collective. All rights reserved.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog class="sheet" aria-label="Menu">
+  <button class="btn small" type="button" data-close>Close</button>
+  <nav>
+    <a href="#releases" data-go="tail">Releases</a>
+    <a href="#roster" data-go="crew0">Musicians</a>
+    <a href="#roster" data-go="crew2">Art</a>
+    <a href="#roster" data-go="crew3">Flow</a>
+    <a href="https://cometcollective.ampsuite.com/store" target="_blank" rel="noopener">Music store</a>
+    <a href="#booking" data-go="finale">Booking</a>
+  </nav>
+</dialog>
+
+<script src="data/releases.js"></script>
+<script src="assets/home/covers-index.js"></script>
+<script src="assets/home/logo-shards.js"></script>
+<script src="assets/home/gsap.min.js"></script>
+<script src="assets/home/ScrollTrigger.min.js"></script>
+<script src="assets/home/SplitText.min.js"></script>
+<script src="assets/home/three.js"></script>
+<script src="home.js" onerror="document.documentElement.classList.remove('live')"></script>
+</body>
+</html>
