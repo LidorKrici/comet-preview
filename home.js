@@ -8,57 +8,21 @@ const start = () => {
   const root = document.documentElement, stage = $(".stage");
 
   /* ------------------------------------------------------------------ content */
-  const RELEASES = window.RELEASES || [];
-  const STORE = "https://cometcollective.ampsuite.com/store";
-  const BP = "https://www.beatport.com/label/comet-musicians/101053";
-  const SC = "https://soundcloud.com/comet-collective";
-  const linkFor = r => r.store || r.beatport || r.soundcloud || STORE;
-  const localCover = u => "assets/covers/" + u.split("/").pop().replace("~mv2", "");
-  const front = RELEASES.find(r => r.current) || RELEASES[0];
-
-  if (front) {
-    $("#t-release").textContent = front.title;
-    $(".release .lead").textContent = `The new release by ${front.artist}, out now.`;
-    const row = $(".release .actions");
-    [["Buy on the store", front.store || STORE], ["Beatport", front.beatport || BP], ["SoundCloud", front.soundcloud || SC]].forEach(([t, h], i) => {
-      const a = document.createElement("a");
-      a.className = "btn" + (i ? "" : " main"); a.href = h; a.target = "_blank"; a.rel = "noopener"; a.textContent = t; row.append(a);
-    });
-  }
-  $("[data-count]").textContent = RELEASES.length;
-
-  /* ------------------------------------------------------------------ radio, menu, videos */
-  const radio = $(".radio"), panel = $("#radio-panel");
-  radio.addEventListener("click", () => {
-    const open = panel.hidden;
-    if (open && !panel.firstChild) panel.innerHTML = `<iframe src="https://open.spotify.com/embed/playlist/5T09gkFZICaeryn95zBhck?theme=0" title="Comet Radio, official playlist on Spotify" allow="clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
-    panel.hidden = !open; radio.setAttribute("aria-expanded", String(open));
-  });
-  const sheet = $(".sheet");
-  $(".menu").addEventListener("click", () => sheet.showModal());
-  sheet.addEventListener("click", e => { if (e.target.closest("[data-close],a")) sheet.close(); });
-  // YouTube refuses to play inside pages opened from disk, so there the link simply opens YouTube.
-  if (location.protocol !== "file:") $$(".yt").forEach(el => el.addEventListener("click", e => {
-    if (e.metaKey || e.ctrlKey || el.dataset.on) return;
-    e.preventDefault(); el.dataset.on = 1;
-    const q = new URLSearchParams({ autoplay: 1, rel: 0 }); if (el.dataset.start) q.set("start", el.dataset.start);
-    $(".frame", el).innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${el.dataset.id}?${q}" title="${$(".cap", el).textContent}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
-  }));
+  const SITE = JSON.parse($("#site-data").textContent), BASE = SITE.base, front = SITE.releases[0];
+  const RELEASES = SITE.releases.map(r => ({ title: r.t, artist: r.a, cover: r.c, url: `${BASE}/releases/${r.s}` }));
+  const pic = (ref, size) => ref[0] === "a" ? `${BASE}/assets/covers/${ref.slice(2)}${size === "s" ? "-s" : ""}.webp` : `${BASE}/media/${ref.slice(2)}-${size}`;
 
   /* ------------------------------------------------------------------ can we go live? */
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const probe = document.createElement("canvas").getContext("webgl2");
   if (reduce || !probe || !window.THREE || !window.gsap) {
     root.classList.remove("live");
-    if (front && front.cover) $(".release .actions").insertAdjacentHTML("afterend", `<img class="still" src="${localCover(front.cover)}" width="1000" height="1000" alt="Cover of ${front.title} by ${front.artist}">`);
-    $("#cover-grid").innerHTML = RELEASES.filter(r => r.cover).slice(0, 24).map(r => `<a href="${linkFor(r)}" target="_blank" rel="noopener"><img src="${localCover(r.cover)}" width="1000" height="1000" loading="lazy" alt="${r.artist}, ${r.title}"></a>`).join("");
     return;
   }
   root.classList.add("live");
-  if ("scrollRestoration" in history && !location.hash) { /* keep the browser default: reload stays where you were */ }
 
   const T = window.THREE;
-  gsap.registerPlugin(ScrollTrigger, SplitText);
+  gsap.registerPlugin(ScrollTrigger, SplitText); gsap.config({ nullTargetWarn: false });
   const coarse = matchMedia("(pointer: coarse)").matches, small = Math.min(innerWidth, innerHeight) < 700;
   const lite = coarse || small;
   const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -284,8 +248,10 @@ const start = () => {
   }
 
   /* ------------------------------------------------------------------ covers in the tail */
-  const atlas = (window.COVER_ATLAS || []).map((url, cell) => ({ cell, r: RELEASES.find(x => x.cover === url) })).filter(x => x.r);
-  atlas.sort((a, b) => RELEASES.indexOf(a.r) - RELEASES.indexOf(b.r));
+  const sheetCells = new Map((window.COVER_ATLAS || []).map((ref, cell) => [ref, cell]));
+  const atlas = RELEASES.filter(r => r.cover).slice(0, 100).map(r => ({ r, cell: sheetCells.has(r.cover) ? sheetCells.get(r.cover) : -1 }));
+  const taken = new Set(atlas.map(x => x.cell)), fresh = atlas.filter(x => x.cell < 0);
+  for (let c = 0, i = 0; i < fresh.length; c++) if (!taken.has(c)) fresh[i++].cell = c;
   const coverN = atlas.length, S_FIRST = 114, S_STEP = 100 / Math.max(1, coverN - 1), sOf = i => S_FIRST - i * S_STEP;
   const uAtlas = { value: null };
   const covers = new T.InstancedMesh(new T.PlaneGeometry(1, 1, 8, 8), new T.ShaderMaterial({
@@ -322,11 +288,13 @@ const start = () => {
 
   const texFrom = (img, srgb = true) => { const t = new T.Texture(img); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.minFilter = T.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
   const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
-  const loadScript = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
-  // Browsers block WebGL from reading image files on disk, so a page opened by double click uses inlined copies.
-  const onDisk = location.protocol === "file:";
-  const inlined = onDisk ? loadScript("assets/home/covers-file.js") : Promise.resolve();
-  const atlasReady = inlined.then(() => loadImg(onDisk ? window.COVER_ATLAS_DATA : `assets/home/${lite ? "covers-sm" : "covers"}.webp`)).then(i => { uAtlas.value = texFrom(i); renderer.initTexture(uAtlas.value); covers.material.uniforms.uOn.value = 1; }).catch(() => {});
+  const paint = async sheet => {
+    if (!fresh.length) return sheet;
+    const c = document.createElement("canvas"), x = c.getContext("2d"), k = (c.width = c.height = sheet.width) / 10; x.drawImage(sheet, 0, 0);
+    await Promise.all(fresh.map(async f => { const X = f.cell % 10 * k, Y = Math.floor(f.cell / 10) * k; try { x.drawImage(await loadImg(pic(f.r.cover, "s")), X, Y, k, k); } catch { x.fillStyle = C.ember; x.fillRect(X, Y, k, k); } }));
+    return c;
+  };
+  const atlasReady = loadImg(`${BASE}/assets/home/${lite ? "covers-sm" : "covers"}.webp`).then(paint).then(i => { uAtlas.value = texFrom(i); renderer.initTexture(uAtlas.value); covers.material.uniforms.uOn.value = 1; }).catch(() => {});
 
   /* ------------------------------------------------------------------ the new release: sleeve and record */
   const deck = new T.Group(); scene.add(deck);
@@ -335,8 +303,9 @@ const start = () => {
   const sleeveSide = new T.MeshStandardMaterial({ color: "#14100f", roughness: .7, envMapIntensity: .4 });
   const sleeve = new T.Mesh(new T.BoxGeometry(SZ, SZ, .07), [sleeveSide, sleeveSide, sleeveSide, sleeveSide, sleeveFace, sleeveSide]); sleeve.castShadow = true; deck.add(sleeve);
   let frontReady = null;
-  if (front && front.cover) frontReady = inlined.then(() => loadImg(onDisk ? (window.COVER_FRONT_DATA && window.COVER_FRONT_DATA.url === front.cover ? window.COVER_FRONT_DATA.src : Promise.reject()) : localCover(front.cover)))
+  if (front && front.c) frontReady = loadImg(pic(front.c, "l"))
     .then(i => { sleeveFace.map = texFrom(i); sleeveFace.needsUpdate = true; renderer.initTexture(sleeveFace.map); }).catch(() => { sleeveFace.color.set(C.ember); });
+  else sleeveFace.color.set(C.ember);
 
   const labelTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 512; return new T.CanvasTexture(c); })();
   labelTex.colorSpace = T.SRGBColorSpace;
@@ -345,7 +314,7 @@ const start = () => {
     x.fillStyle = C.ember; x.fillRect(0, 0, 512, 512); x.strokeStyle = x.fillStyle = C.bone; x.lineWidth = 9;
     x.save(); x.translate(256, 256); [-1, 1].forEach(s => { x.save(); x.rotate(s * .577); x.beginPath(); x.ellipse(0, 0, 132, 70, 0, 0, 6.3); x.stroke(); [-132, 132].forEach(n => { x.beginPath(); x.arc(n, 0, 12, 0, 6.3); x.fill(); }); x.restore(); }); x.restore();
     x.textAlign = "center"; x.font = `600 40px ${f}`; x.fillText("COMET COLLECTIVE", 256, 96, 300);
-    if (front) { x.font = `600 40px ${f}`; x.fillText(front.artist, 256, 420, 280); x.font = `300 36px ${f}`; x.fillText(front.title, 256, 460, 230); }
+    if (front) { x.font = `600 40px ${f}`; x.fillText(front.a, 256, 420, 280); x.font = `300 36px ${f}`; x.fillText(front.t, 256, 460, 230); }
     labelTex.needsUpdate = true;
   }
   const disc = new T.Group(); deck.add(disc);
@@ -374,8 +343,8 @@ const start = () => {
 
   /* ------------------------------------------------------------------ roster: names in orbit */
   const crew = new T.Group(), bands = []; scene.add(crew);
-  const groupEls = $$(".group"), names = groupEls.map(g => $$("li", g).map(l => l.textContent));
-  [[2.2, .42, .5, -.5], [2.95, .46, .62, .5], [3.7, .5, .44, -.14], [4.4, .46, .7, .16]].forEach(([r, h, tx, tz], i) => {
+  const groupEls = $$(".group"), names = groupEls.map(g => $$("li", g).slice(0, 16).map(l => l.textContent));
+  [[2.2, .42, .5, -.5], [2.95, .46, .62, .5], [3.7, .5, .44, -.14], [4.4, .46, .7, .16]].slice(0, groupEls.length).forEach(([r, h, tx, tz], i) => {
     const tx2 = new T.CanvasTexture(document.createElement("canvas")); tx2.colorSpace = T.NoColorSpace; tx2.wrapS = T.RepeatWrapping; tx2.anisotropy = 8;
     const m = new T.Mesh(new T.CylinderGeometry(r, r, 1, 128, 1, true), new T.ShaderMaterial({
       transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
@@ -481,13 +450,15 @@ const start = () => {
   }
 
   /* ------------------------------------------------------------------ the scroll score */
-  const TOTAL = 1270, CREW0 = 798, CREW_LEN = 47;
-  const LABEL = { hero: 0, you: 108, release: 288, tail: 432, crew0: CREW0 + 24, crew1: CREW0 + CREW_LEN + 24, crew2: CREW0 + CREW_LEN * 2 + 24, crew3: CREW0 + CREW_LEN * 3 + 24, watch: 1066, finale: TOTAL };
+  const TOTAL = 1270, CREW0 = 798, CREW_LEN = 188 / Math.max(1, groupEls.length);
+  const LABEL = { hero: 0, you: 108, release: 288, tail: 432, crew0: CREW0 + 24, watch: 1066, finale: TOTAL };
   let tl, splits = [];
+  const fit = (el, room) => { if (!el) return; el.style.fontSize = ""; let px = parseFloat(getComputedStyle(el).fontSize); for (let i = 0; i < 24 && (el.scrollHeight > room || el.scrollWidth > el.clientWidth + 1); i++) el.style.fontSize = (px *= .93) + "px"; };
   const words = el => { const s = new SplitText(el, { type: "words", mask: "words", wordsClass: "w" }); splits.push(s); return s.words; };
   function score() {
     if (tl) { tl.scrollTrigger.kill(); tl.kill(); } splits.forEach(s => s.revert()); splits = [];
-    gsap.set($$(".panel,.hero-copy,.lead,.actions,.tail-foot,.group,.group h3,.group li,.yt,.crew h2,.finale-foot,.bar-logo"), { clearProps: "all" });
+    gsap.set($$(".panel,.hero-copy,.lead,.actions,.tail-foot,.group,.group h3,.group li,.yt,.crew h2,.crew-all,.finale-foot,.bar-logo"), { clearProps: "all" });
+    fit($("#t-release"), H * (tall ? .34 : .56)); fit($(".you .display"), H * (tall ? .5 : .74)); $$(".group ul").forEach(u => fit(u, H * (tall ? .24 : .46)));
     Object.assign(S, S0, F.hero, { cz: 0 });
     tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: "#journey", start: "top top", end: "bottom bottom", scrub: .9 } });
     const show = (p, a, b) => tl.set(p, { visibility: "visible" }, a).set(p, { visibility: "hidden" }, b);
@@ -538,7 +509,7 @@ const start = () => {
 
     /* 5. roster: names in orbit around the head */
     tl.to(S, { coma: 1, duration: 60, ease: "power2.out" }, 676).to(S, { path: 0, fov: 35, duration: 70, ease: "power2.inOut" }, 728).to(S, { crew: 1, duration: 60, ease: "power3.out" }, 758).to(S, { crewA: 1, duration: 40 }, 758);
-    show(".crew", 780, 1006); fadeIn(".crew h2", 782); fadeOut(".crew h2", 984);
+    show(".crew", 780, 1006); fadeIn(".crew h2", 782); fadeOut(".crew h2", 984); fadeIn(".crew-all", 786); fadeOut(".crew-all", 984);
     groupEls.forEach((g, i) => {
       const a = CREW0 + i * CREW_LEN, b = a + CREW_LEN, h = words($("h3", g)), li = $$("li", g);
       tl.set(g, { visibility: "visible" }, a).set(g, { visibility: "hidden" }, b + 1);
@@ -656,7 +627,7 @@ const start = () => {
     if (covers.visible) {
       covers.material.uniforms.uBend.value = lerp(covers.material.uniforms.uBend.value, -clamp(spinV * .006, 0, .35), .1);
       const c = clamp(Math.round((S_FIRST - (S.s - 7.4)) / S_STEP), 0, coverN - 1);
-      if (c !== current && time - nowT > .09) { current = c; nowT = time; const r = atlas[c].r; nowTitle.textContent = r.title; nowArtist.textContent = r.artist; now.href = linkFor(r); now.target = "_blank"; now.rel = "noopener"; }
+      if (c !== current && time - nowT > .09) { current = c; nowT = time; const r = atlas[c].r; nowTitle.textContent = r.title; nowArtist.textContent = r.artist; now.href = r.url; }
       if (P.on && !coarse) { ndc.set(P.tx, P.ty); ray.setFromCamera(ndc, camera); const h = ray.intersectObject(covers, false).find(x => x.distance > 1.2 && x.distance < 26); hover = h ? h.instanceId : -1; }
       for (let i = 0; i < coverN; i++) { const g = i === hover ? 1 : i === current ? .55 : 0; hot[i] += (g - hot[i]) * .16; } hotAttr.needsUpdate = true;
     } else hover = -1;
@@ -678,7 +649,7 @@ const start = () => {
   addEventListener("pointermove", e => { const r = stage.getBoundingClientRect(); P.tx = (e.clientX - r.left) / r.width * 2 - 1; P.ty = 1 - (e.clientY - r.top) / r.height * 2; P.on = e.pointerType === "touch" ? 0 : 1; }, { passive: true });
   document.addEventListener("pointerleave", () => { P.on = 0; P.tx = P.ty = 0; });
   canvas.addEventListener("click", e => {
-    if (hover >= 0) { open(linkFor(atlas[hover].r), "_blank", "noopener"); return; }
+    if (hover >= 0) { location.href = atlas[hover].r.url; return; }
     /* a shock wave through everything */
     gsap.fromTo(P, { pulse: 0 }, { pulse: 1, duration: 2.2, ease: "power2.out", overwrite: true });
     shards.forEach(m => { const u = m.userData, d = a1.copy(u.home).sub(near0(e)); const f = 15 / (1 + d.length() * .35); d.normalize(); u.v.addScaledVector(d, f).add(b1.set(0, 0, f * 1.1)); u.rv.set((Math.random() - .5) * 22, (Math.random() - .5) * 22, (Math.random() - .5) * 12); });
@@ -690,7 +661,7 @@ const start = () => {
     flight = gsap.to(p, { y, duration: clamp(Math.abs(y - scrollY) / innerHeight * .34, 1, 3.4), ease: "power2.inOut", onUpdate: () => scrollTo(0, p.y) }); };
   ["wheel", "touchstart", "keydown"].forEach(t => addEventListener(t, () => flight && flight.kill(), { passive: true }));
   document.addEventListener("click", e => { const a = e.target.closest("[data-go]"); if (a) { e.preventDefault(); go(a.dataset.go); } });
-  const HASH = { "#release": "release", "#releases": "tail", "#roster": "crew0", "#watch": "watch", "#booking": "finale", "#about": "you" };
+  const HASH = { "#release": "release", "#releases": "tail", "#roster": "crew0", "#watch": "watch", "#about": "you" };
   $(".skip").addEventListener("click", e => { e.preventDefault(); go("release"); });
 
   /* ------------------------------------------------------------------ start */

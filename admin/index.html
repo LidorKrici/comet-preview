@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ניהול האתר | Comet Collective</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b090b">
+<link rel="icon" href="../assets/img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div id="app"><p class="boot">טוען את הניהול…</p></div>
+<div class="toasts" popover="manual" role="status" aria-live="polite"></div>
+<noscript><p class="boot">כדי לנהל את האתר צריך להפעיל JavaScript בדפדפן.</p></noscript>
+<script type="module">
+const s = navigator.serviceWorker, fail = () => { document.querySelector(".boot").textContent = "ההדגמה לא נתמכת בחלון הזה. כדאי לפתוח אותה בחלון רגיל, לא פרטי."; };
+if (!s) fail(); else try { await s.register("/comet-preview/sw.js"); await s.ready; if (!s.controller) await new Promise(r => { s.addEventListener("controllerchange", r, { once: true }); setTimeout(r, 4000); }); if (s.controller) await import("./admin.js"); else location.reload(); } catch { fail(); }
+</script>
+</body>
+</html>

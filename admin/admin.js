@@ -1,0 +1,185 @@
+import { $, $$, ApiError, BASE, ask, call, dropZone, esc, newSalt, node, pic, sortable, stretch, toast, upload } from "./lib.js";
+
+const app = $("#app"); let S = null, demo = false, find = "";
+const GROUPS = { musicians: "מוזיקאים", djs: "DJs", art: "אמנות", flow: "פלואו" }, ONE = { musicians: "מוזיקאי/ת", djs: "DJ", art: "אמן/ית חזותי/ת", flow: "אמן/ית פלואו" };
+const SVC = { store: "חנות", beatport: "ביטפורט", soundcloud: "סאונדקלאוד", spotify: "ספוטיפיי" }, LINK = { instagram: "אינסטגרם", soundcloud: "סאונדקלאוד", spotify: "ספוטיפיי", beatport: "ביטפורט", youtube: "יוטיוב", facebook: "פייסבוק", website: "אתר אישי" };
+const TABS = [["releases", "ריליסים"], ["artists", "אמנים"], ["gallery", "גלריה"], ["messages", "הודעות"], ["site", "טקסטים וקישורים"], ["connections", "חיבורים"], ["account", "חשבון וגיבוי"]];
+const live = t => S[t].filter(x => !x.deleted_at), when = t => new Date(t).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" });
+const oops = e => { if (e.status === 401 && S) { S = null; door(false); } toast(e instanceof ApiError ? e.message : "משהו השתבש. נסו שוב.", { bad: true }); if (!(e instanceof ApiError)) console.error(e); };
+const busy = async (btn, text, job) => { const old = btn.textContent; btn.disabled = true; btn.textContent = text; try { return await job(); } finally { btn.disabled = false; btn.textContent = old; } };
+
+/* ------------------------------------------------------------------ entrance */
+async function start() {
+  try {
+    const st = await call("GET", "state"); demo = st.demo;
+    if (st.user) { await load(); return; } door(st.setup);
+  } catch (e) { app.innerHTML = `<div class="boot"><p>${esc(e.message)}</p><p><button class="btn" id="again">ניסיון נוסף</button></p></div>`; $("#again").onclick = start; }
+}
+function door(setup) {
+  app.innerHTML = `<div class="door"><form><img src="${BASE}/assets/img/comet-logo.webp" alt="Comet Collective"><h1>${setup ? "הקמת הניהול" : "כניסה לניהול"}</h1>
+    ${setup ? `<p class="soft">מזינים פעם אחת את קוד ההקמה שהתקבל בהתקנה, ובוחרים מייל וסיסמה לכניסה.</p><label class="f"><span>קוד הקמה</span><input name="code" required dir="ltr" autocomplete="off"></label><label class="f"><span>שם</span><input name="name" autocomplete="name" maxlength="80"></label>` : ""}
+    <label class="f"><span>מייל</span><input name="email" type="email" required dir="ltr" autocomplete="username"></label>
+    <label class="f"><span>סיסמה</span><input name="pw" type="password" required dir="ltr" ${setup ? 'minlength="10"' : ""} autocomplete="${setup ? "new" : "current"}-password">${setup ? "<small>לפחות 10 תווים.</small>" : ""}</label>
+    <p class="err" role="alert" hidden></p><button class="btn main">${setup ? "יצירת הכניסה" : "כניסה"}</button>
+    <button type="button" class="linky">${setup ? "כבר יש לי כניסה" : "שכחתי סיסמה"}</button></form></div>`;
+  const f = $("form"), err = $(".err");
+  $(".linky").onclick = () => { door(!setup); if (!setup) { $("h1").textContent = "סיסמה חדשה"; $(".soft").textContent = "קוד ההקמה מההתקנה מאפשר לבחור סיסמה חדשה לאותו מייל."; } };
+  f.onsubmit = e => { e.preventDefault(); err.hidden = true; const v = Object.fromEntries(new FormData(f)); busy($(".btn.main", f), "רגע…", async () => {
+    try {
+      if (setup) { const salt = newSalt(); await call("POST", "setup", { code: v.code, name: v.name, email: v.email, salt, key: await stretch(v.pw, salt) }); }
+      else { const { salt } = await call("POST", "salt", { email: v.email }); await call("POST", "login", { email: v.email, key: await stretch(v.pw, salt) }); }
+      await load();
+    } catch (x) { err.textContent = x.message; err.hidden = false; } }); };
+}
+
+/* ------------------------------------------------------------------ frame */
+async function load() { S = await call("GET", "all"); draw(); }
+const refresh = async () => { S = await call("GET", "all"); draw(true); };
+const tab = () => { const t = location.hash.slice(2).split("/")[0]; return TABS.some(x => x[0] === t) ? t : "releases"; };
+addEventListener("hashchange", () => { find = ""; if (S) { draw(); scrollTo(0, 0); } });
+function draw(keep) {
+  const now = tab(), y = scrollY, fresh = live("messages").filter(m => !m.read).length;
+  app.innerHTML = `<div class="frame">${demo ? '<p class="demo">גרסת הדגמה: אפשר לנסות הכול. השינויים נשמרים רק בדפדפן הזה.</p>' : ""}
+    <aside class="side"><a class="logo" href="#/releases"><img src="${BASE}/assets/img/comet-logo.webp" alt="Comet Collective"></a>
+      <nav aria-label="ניהול">${TABS.map(([k, t]) => `<a href="#/${k}"${k === now ? ' aria-current="page"' : ""}>${t}${k === "messages" && fresh ? `<span class="badge">${fresh}</span>` : ""}</a>`).join("")}</nav>
+      <div class="end"><a href="${BASE}/" target="_blank">לצפייה באתר</a>${demo ? '<button type="button" id="reset">איפוס ההדגמה</button>' : '<button type="button" id="out">יציאה</button>'}</div></aside><main></main></div>`;
+  const nav = $(".side nav"), cur = $("[aria-current]", nav); if (nav.scrollWidth > nav.clientWidth) cur.scrollIntoView({ inline: "center", block: "nearest" });
+  if ($("#out")) $("#out").onclick = async () => { await call("POST", "logout", {}).catch(() => {}); S = null; door(false); };
+  if ($("#reset")) $("#reset").onclick = async () => { if (await ask("לאפס את ההדגמה?", "כל השינויים שעשית בדפדפן הזה יימחקו, והאתר יחזור למצב ההתחלתי.", "איפוס")) { await call("POST", "demo-reset", {}); await load(); } };
+  document.title = `${TABS.find(t => t[0] === now)[1]} | ניהול Comet Collective`; VIEW[now]($("main")); if (keep) scrollTo(0, y);
+}
+const order = type => async ids => { try { await call("POST", `${type}/order`, { ids }); S[type].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); toast("הסדר נשמר"); } catch (e) { oops(e); draw(true); } };
+async function remove(type, x, name) {
+  await call("DELETE", `${type}/${x.id}`); await refresh();
+  toast(`${name} הוסר מהאתר`, { action: "ביטול", run: async () => { try { await call("POST", `${type}/${x.id}/restore`, {}); await refresh(); } catch (e) { oops(e); } } });
+}
+const thumb = (ref, round) => ref ? `<img class="thumb${round ? " round" : ""}" src="${pic(ref)}" loading="lazy" alt="">` : `<span class="thumb${round ? " round" : ""}">אין תמונה</span>`;
+
+const VIEW = {
+  releases(m) {
+    const list = live("releases"), now = list.find(r => r.current);
+    m.innerHTML = `<div class="top"><h1>ריליסים</h1><button class="btn main" id="new">ריליס חדש</button></div>
+      ${S.finds.length ? `<section class="finds"><h2>נמצאו ${S.finds.length === 1 ? "ריליס אחד שעוד לא באתר" : `${S.finds.length} ריליסים שעוד לא באתר`}</h2><ul>${S.finds.map(f => `<li data-find="${f.id}">${f.image ? `<img class="thumb" src="${esc(f.image)}" alt="" loading="lazy">` : ""}<div class="txt"><b dir="auto">${esc(f.title)}</b><span class="soft"><bdi>${esc(f.artist)}</bdi>, מ${SVC[f.service]}</span></div><button class="btn" data-add>הוספה לאתר</button><button class="btn quiet" data-hide>לא רלוונטי</button></li>`).join("")}</ul></section>` : ""}
+      <div class="tools"><input type="search" placeholder="חיפוש לפי שם או אמן" aria-label="חיפוש ריליס" value="${esc(find)}"></div><ul class="rows"></ul><p class="soft" id="none" hidden>לא נמצא ריליס כזה.</p>`;
+    const box = $(".rows", m), fill = () => {
+      const q = find.toLowerCase().trim(), show = list.filter(r => `${r.title} ${r.artist}`.toLowerCase().includes(q)); $("#none", m).hidden = show.length > 0;
+      box.innerHTML = show.map(r => `<li class="row${r.visible ? "" : " off"}" data-id="${r.id}">${q ? "" : `<button class="grip" type="button" aria-label="שינוי המיקום של ${esc(r.title)}. חצים למעלה ולמטה"></button>`}<button class="open" type="button">${thumb(r.cover)}<span class="txt"><b dir="auto">${esc(r.title)}</b><span dir="auto">${esc(r.artist)}</span></span>${r === now ? '<span class="tag">ראשי בדף הבית</span>' : ""}${r.visible ? "" : '<span class="tag dim">מוסתר</span>'}<span class="has">${Object.entries(SVC).map(([k, t]) => `<i class="${r[k] ? "" : "no"}">${t}</i>`).join("")}</span></button></li>`).join("");
+    }; fill();
+    $("input", m).oninput = e => { find = e.target.value; fill(); }; $("#new", m).onclick = () => editRelease();
+    box.onclick = e => { const o = e.target.closest(".open"); if (o) editRelease(list.find(r => r.id === +o.parentNode.dataset.id)); }; sortable(box, order("releases"));
+    $$("[data-find]", m).forEach(li => { const f = S.finds.find(x => x.id === +li.dataset.find);
+      $("[data-add]", li).onclick = e => busy(e.target, "מביא פרטים…", async () => editRelease({ title: f.title, artist: f.artist, date: f.date, [f.service]: f.url, visible: 1, cover: await bring(f.image) }, f)).catch(oops);
+      $("[data-hide]", li).onclick = async () => { try { await call("PUT", `finds/${f.id}`, { state: "hidden" }); await refresh(); } catch (e) { oops(e); } }; });
+  },
+  artists(m) {
+    const list = live("artists");
+    m.innerHTML = `<div class="top"><h1>אמנים</h1><button class="btn main" id="new">אמן חדש</button></div>${Object.entries(GROUPS).map(([k, t]) => { const l = list.filter(a => a.grp === k); return `<section><div class="sec"><h2>${t}</h2><span class="soft">${l.length}</span></div>${l.length ? `<ul class="rows" data-g="${k}">${l.map(a => { const n = Object.keys(a.links).length; return `<li class="row${a.visible ? "" : " off"}" data-id="${a.id}"><button class="grip" type="button" aria-label="שינוי המיקום של ${esc(a.name)}. חצים למעלה ולמטה"></button><button class="open" type="button">${thumb(a.photo, true)}<span class="txt"><b dir="auto">${esc(a.name)}</b><span>${[a.bio ? "יש טקסט" : "חסר טקסט", n ? (n === 1 ? "קישור אחד" : `${n} קישורים`) : "אין קישורים"].join(", ")}</span></span>${a.visible ? "" : '<span class="tag dim">מוסתר</span>'}</button></li>`; }).join("")}</ul>` : '<p class="soft">אין כאן אמנים כרגע, ולכן הקבוצה לא מוצגת באתר.</p>'}</section>`; }).join("")}`;
+    $("#new", m).onclick = () => editArtist(); m.onclick = e => { const o = e.target.closest(".open"); if (o) editArtist(list.find(a => a.id === +o.parentNode.dataset.id)); };
+    $$(".rows", m).forEach(u => sortable(u, ids => order("artists")($$(".row", m).map(r => +r.dataset.id)) && ids));
+  },
+  gallery(m) {
+    const list = live("gallery");
+    m.innerHTML = `<div class="top"><h1>גלריה</h1></div><p class="soft">תמונות מאירועים, מאמנים ומאחורי הקלעים. ${list.length ? "גוררים כדי לשנות סדר." : "עמוד הגלריה והקישור אליו בתפריט מופיעים באתר ברגע שמעלים תמונה ראשונה."}</p>
+      <label class="drop"><input type="file" accept="image/*" multiple><b>העלאת תמונות</b><span class="soft">אפשר לבחור כמה ביחד, או לגרור לכאן</span></label><ul class="grid">${list.map(g => `<li class="shot${g.visible ? "" : " off"}" data-id="${g.id}"><button class="open" type="button" aria-label="עריכת ${esc(g.caption || "תמונה")}"><img src="${pic(g.image)}" loading="lazy" alt=""><p>${g.visible ? "" : "מוסתר. "}${g.caption ? `<bdi>${esc(g.caption)}</bdi>` : '<span class="soft">בלי כיתוב</span>'}</p></button><button class="grip" type="button" aria-label="שינוי מיקום. מקשי החצים"></button></li>`).join("")}</ul>`;
+    const zone = $(".drop", m), label = $("b", zone);
+    dropZone(zone, $("input", zone), async files => { let n = 0, bad = 0; for (const f of files) { label.textContent = `מעלה תמונה ${++n} מתוך ${files.length}`; try { const u = await upload(f, false); await call("POST", "gallery", { image: u.ref, w: u.w, h: u.h, caption: "", visible: 1 }); } catch (e) { bad++; oops(e); } } if (n > bad) toast(n - bad === 1 ? "התמונה באתר" : `${n - bad} תמונות באתר`); await refresh().catch(oops); });
+    $(".grid", m).onclick = e => { const o = e.target.closest(".open"); if (o) editShot(list.find(g => g.id === +o.parentNode.dataset.id)); }; sortable($(".grid", m), order("gallery"));
+  },
+  messages(m) {
+    const KIND = { booking: "הזמנת אמן", demo: "שליחת מוזיקה", other: "פנייה" }, list = live("messages");
+    m.innerHTML = `<div class="top"><h1>הודעות</h1></div>${list.length ? `<div class="rows">${list.map(x => `<details class="msg${x.read ? "" : " new"}" data-id="${x.id}"><summary><div class="txt"><b dir="auto">${esc(x.name)}</b><span>${KIND[x.kind]}${x.artist ? `: <bdi>${esc(x.artist)}</bdi>` : ""}</span></div><span class="soft">${when(x.created_at)}</span></summary>
+      <div class="in"><dl><dt>מייל</dt><dd><bdi>${esc(x.email)}</bdi></dd>${x.event_date ? `<dt>תאריך האירוע</dt><dd>${when(x.event_date)}</dd>` : ""}${x.place ? `<dt>מקום</dt><dd><bdi>${esc(x.place)}</bdi></dd>` : ""}</dl><p dir="auto">${esc(x.body)}</p><a class="btn main" href="mailto:${encodeURIComponent(x.email)}?subject=${encodeURIComponent(`Comet Collective${x.artist ? `, ${x.artist}` : ""}`)}">תשובה במייל</a> <button class="btn quiet bad" data-del>מחיקה</button></div></details>`).join("")}</div>` : '<div class="empty"><h2>אין הודעות כרגע</h2><p class="soft">כל מי שממלא את טופס ההזמנות באתר מופיע כאן.</p></div>'}`;
+    $$(".msg", m).forEach(d => { const x = list.find(q => q.id === +d.dataset.id);
+      d.ontoggle = async () => { if (d.open && !x.read) { x.read = 1; d.classList.remove("new"); const b = $(".side .badge"), n = live("messages").filter(q => !q.read).length; if (b) n ? b.textContent = n : b.remove(); await call("PUT", `messages/${x.id}`, { read: true }).catch(oops); } };
+      $("[data-del]", d).onclick = async () => { try { await call("PUT", `messages/${x.id}`, { read: true, deleted: true }); await refresh(); toast("ההודעה נמחקה", { action: "ביטול", run: async () => { await call("PUT", `messages/${x.id}`, { read: true }); await refresh(); } }); } catch (e) { oops(e); } }; });
+  },
+  site(m) {
+    const t = (k, label, hint, area) => `<label class="f"><span>${label}</span>${area ? `<textarea name="${k}" rows="3" dir="auto">${esc(S.settings[k])}</textarea>` : `<input name="${k}" dir="auto" value="${esc(S.settings[k])}">`}${hint ? `<small>${hint}</small>` : ""}</label>`, u = (k, label, hint) => `<label class="f"><span>${label}</span><input name="${k}" dir="ltr" inputmode="url" value="${esc(S.settings[k])}">${hint ? `<small>${hint}</small>` : ""}</label>`;
+    m.innerHTML = `<div class="top"><h1>טקסטים וקישורים</h1></div><form class="form" novalidate>
+      <fieldset><legend>דף הבית</legend>${t("hero_text", "משפט הפתיחה", "", 1)}${t("about_title", "הכותרת הגדולה", "האותיות שלה עפות לעבר המסך, אז עדיף משפט קצר.")}${t("about_text", "הטקסט שמתחתיה", "", 1)}${t("roster_title", "כותרת האמנים")}</fieldset>
+      <fieldset><legend>סרטונים</legend><div class="pair">${u("video1_url", "סרטון ראשי ביוטיוב", "אפשר לכלול זמן התחלה, למשל &amp;t=60")}${t("video1_title", "הכיתוב שלו")}</div><div class="pair">${u("video2_url", "סרטון נוסף")}${t("video2_title", "הכיתוב שלו")}</div></fieldset>
+      <fieldset><legend>הזמנות</legend>${t("booking_text", "הטקסט ליד הטופס", "", 1)}<label class="f"><span>מייל שמוצג באתר</span><input name="booking_email" type="email" dir="ltr" value="${esc(S.settings.booking_email)}"><small>לא חובה. ההודעות מהטופס מגיעות לכאן גם בלי מייל.</small></label></fieldset>
+      <fieldset><legend>קישורים</legend><div class="pair">${u("store_url", "חנות המוזיקה")}${u("playlist", "הפלייליסט של Comet Radio", "קישור לפלייליסט ציבורי בספוטיפיי")}</div><div class="pair">${["instagram", "facebook", "youtube", "soundcloud", "beatport", "spotify"].map(k => u(k, LINK[k])).join("")}</div></fieldset>
+      <p class="err" role="alert" hidden></p><div class="savebar"><button class="btn main">שמירת השינויים</button><span class="soft" id="state"></span></div></form>`;
+    const f = $("form", m), err = $(".err", f); f.oninput = () => { $("#state", m).textContent = "יש שינויים שלא נשמרו"; };
+    f.onsubmit = e => { e.preventDefault(); err.hidden = true; busy($(".btn.main", f), "שומר…", async () => { try { await call("PUT", "settings", Object.fromEntries(new FormData(f))); await refresh(); toast("נשמר ומופיע באתר"); } catch (x) { err.textContent = x.message; err.hidden = false; } }); };
+  },
+  connections(m) {
+    const INFO = {
+      spotify: { t: "ספוטיפיי", d: "משלים קישורי ספוטיפיי שחסרים בריליסים, ומציע ריליסים חדשים של אמנים שיש להם קישור לפרופיל ספוטיפיי.", need: "כדי לפתוח אפליקציה צריך חשבון Spotify Premium. שימוש של עסק עשוי לדרוש אישור נפרד מספוטיפיי.",
+        steps: ['נכנסים אל <code>developer.spotify.com/dashboard</code> עם חשבון הספוטיפיי.', `לוחצים <code>Create app</code>, נותנים שם ותיאור, ובשדה <code>Redirect URI</code> כותבים <code>${esc(location.origin)}/admin/</code>.`, "מסמנים <code>Web API</code>, מאשרים ושומרים.", "נכנסים להגדרות האפליקציה ומעתיקים לכאן את <code>Client ID</code> ואת <code>Client secret</code>."], extra: ["label", "שם הלייבל כמו שהוא רשום בספוטיפיי", "Comet"] },
+      soundcloud: { t: "סאונדקלאוד", d: "קורא את כל האלבומים והטראקים בפרופיל של הלייבל, משלים קישורים חסרים ומציע ריליסים חדשים.", need: "סאונדקלאוד נותנים מפתחות רק למנויי Artist Pro.",
+        steps: ["נכנסים אל <code>soundcloud.com/you/apps</code> עם חשבון הלייבל.", "לוחצים <code>Register a new application</code> ונותנים שם.", "מעתיקים לכאן את <code>Client ID</code> ואת <code>Client Secret</code>."], extra: ["profile", "כתובת הפרופיל", "https://soundcloud.com/comet-collective"] },
+      beatport: { t: "ביטפורט", d: "קורא את הקטלוג של הלייבל, משלים קישורים חסרים ומציע ריליסים חדשים.", need: "ביטפורט נותנים גישה רק לשותפים שהם אישרו. החיבור כאן מוכן ויתחיל לעבוד כשיתקבלו מפתחות.",
+        steps: ["פונים לביטפורט דרך <code>partnerportal.beatport.com</code> או דרך המפיץ, ומבקשים גישת API לקטלוג של הלייבל.", "כשמתקבלים <code>Client ID</code> ו־<code>Client Secret</code>, מדביקים אותם כאן."], extra: ["label_id", "מספר הלייבל", "101053"] } };
+    m.innerHTML = `<div class="top"><h1>חיבורים</h1></div><p class="soft">גם בלי מפתחות: מדביקים קישור לריליס במסך „ריליס חדש”, והפרטים שהשירות מפרסם מתמלאים לבד. עם מפתחות, האתר בודק בעצמו פעם ביום מה חדש. שום דבר לא עולה לאתר בלי אישור שלך.</p>${Object.entries(INFO).map(([k, i]) => { const c = S.connections.find(x => x.service === k), st = !c ? "לא מחובר" : c.status === "error" ? "יש בעיה" : "מחובר"; return `<section class="svc" data-s="${k}"><div class="sec"><h2>${i.t}</h2><span class="state ${c ? c.status : ""}">${st}</span></div><p>${i.d}</p><p class="soft">${i.need}</p>${c && c.message ? `<p class="err" style="margin-top:12px">${esc(c.message)}</p>` : ""}${c && c.synced_at ? `<p class="soft">בדיקה אחרונה: ${new Date(c.synced_at).toLocaleString("he-IL", { dateStyle: "medium", timeStyle: "short" })}</p>` : ""}
+      ${c ? '<div class="go"><button class="btn main" data-sync>בדיקה עכשיו</button><button class="btn quiet bad" data-off>ניתוק</button></div>' : ""}<details${c && c.status === "error" ? " open" : ""}><summary>${c ? "החלפת המפתחות" : "איך מחברים"}</summary><ol>${i.steps.map(s => `<li>${s}</li>`).join("")}</ol><form class="form"><label class="f"><span>Client ID</span><input name="id" dir="ltr" autocomplete="off" ${c ? "" : "required"}></label><label class="f"><span>Client Secret</span><input name="secret" type="password" dir="ltr" autocomplete="off" ${c ? 'placeholder="שמור. ממלאים רק כדי להחליף"' : "required"}><small>נשמר מוצפן, ולא מוצג שוב.</small></label><label class="f"><span>${i.extra[1]}</span><input name="${i.extra[0]}" dir="ltr" value="${esc(c ? c.config[i.extra[0]] : i.extra[2])}"></label><div><button class="btn main">שמירה ובדיקת החיבור</button></div></form></details></section>`; }).join("")}`;
+    $$(".svc", m).forEach(x => { const k = x.dataset.s, f = $("form", x), sync = $("[data-sync]", x), off = $("[data-off]", x);
+      f.onsubmit = e => { e.preventDefault(); busy($(".btn", f), "מתחבר…", async () => { try { await call("PUT", `connections/${k}`, Object.fromEntries(new FormData(f))); toast(`${INFO[k].t} מחובר`); } catch (z) { oops(z); } await refresh().catch(oops); }); };
+      if (off) off.onclick = async () => { if (await ask(`לנתק את ${INFO[k].t}?`, "המפתחות יימחקו מהאתר. הריליסים והקישורים שכבר נוספו יישארו.", "ניתוק")) { try { await call("DELETE", `connections/${k}`); await refresh(); } catch (e) { oops(e); } } };
+      if (sync) sync.onclick = async () => { sync.disabled = true; let seen = 0, filled = 0; try { for (let i = 0; i < 80; i++) { const r = await call("POST", `connections/${k}/sync`, { start: i === 0 }); seen += r.seen; filled += r.filled; sync.textContent = `נבדקו ${seen}`; if (r.done) break; } await refresh(); toast(`${filled ? `הושלמו ${filled} קישורים. ` : ""}${S.finds.length ? `${S.finds.length} הצעות מחכות במסך הריליסים` : "אין ריליסים חדשים"}`); } catch (e) { oops(e); await refresh().catch(() => {}); } }; });
+  },
+  account(m) {
+    const gone = ["releases", "artists", "gallery", "messages"].flatMap(t => S[t].filter(x => x.deleted_at).map(x => ({ t, x }))).sort((a, b) => b.x.deleted_at - a.x.deleted_at), T = { releases: "ריליס", artists: "אמן", gallery: "תמונה", messages: "הודעה" };
+    m.innerHTML = `<div class="top"><h1>חשבון וגיבוי</h1></div>
+      <section><h2>מי יכול להיכנס</h2><ul class="rows" style="margin:12px 0 16px">${S.users.map(u => `<li class="row"><div class="open"><span class="txt"><b><bdi>${esc(u.name || u.email)}</bdi></b><span><bdi>${esc(u.email)}</bdi></span></span>${u.id === S.user.id ? '<span class="tag dim">זה החשבון שלך</span>' : `<button class="btn quiet bad" data-user="${u.id}">הסרה</button>`}</div></li>`).join("")}</ul>${demo ? "" : `<details class="svc" style="padding:0;border:0"><summary>הוספת אדם</summary><form class="form" id="add"><div class="pair"><label class="f"><span>שם</span><input name="name" maxlength="80"></label><label class="f"><span>מייל</span><input name="email" type="email" required dir="ltr" autocomplete="off"></label></div><label class="f"><span>סיסמה ראשונית</span><input name="pw" type="password" required minlength="10" dir="ltr" autocomplete="new-password"><small>לפחות 10 תווים. כדאי להחליף אותה בכניסה הראשונה.</small></label><div><button class="btn main">הוספה</button></div></form></details>`}</section>
+      ${demo ? "" : `<section><h2>החלפת סיסמה</h2><form class="form" id="pw" style="margin-top:12px"><div class="pair"><label class="f"><span>הסיסמה הנוכחית</span><input name="old" type="password" required dir="ltr" autocomplete="current-password"></label><label class="f"><span>סיסמה חדשה</span><input name="pw" type="password" required minlength="10" dir="ltr" autocomplete="new-password"></label></div><div><button class="btn">החלפת הסיסמה</button></div></form></section>`}
+      <section><h2>גיבוי</h2><p class="soft" style="margin:6px 0 14px;max-width:68ch">קובץ אחד עם כל הטקסטים, האמנים, הריליסים והקישורים. התמונות נשארות באתר ולא נכללות בקובץ.</p><button class="btn" id="save">הורדת גיבוי</button></section>
+      <section><h2>סל המחזור</h2>${gone.length ? `<ul class="rows" style="margin-top:12px">${gone.map(({ t, x }, i) => `<li class="row"><div class="open">${t === "messages" ? "" : thumb(x.cover || x.photo || x.image)}<span class="txt"><b><bdi>${esc(x.title || x.name || x.caption || "בלי שם")}</bdi></b><span>${T[t]}</span></span><button class="btn" data-back="${i}">שחזור</button><button class="btn quiet bad" data-kill="${i}">מחיקה לתמיד</button></div></li>`).join("")}</ul>` : '<p class="soft" style="margin-top:6px">הסל ריק. מה שמוחקים מחכה כאן, ואפשר להחזיר.</p>'}</section>`;
+    $("#save", m).onclick = () => { const { releases, artists, gallery, settings, messages } = S, a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ saved: new Date().toISOString(), releases, artists, gallery, settings, messages }, null, 1)], { type: "application/json" })); a.download = `comet-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+    $$("[data-back]", m).forEach(b => b.onclick = async () => { const { t, x } = gone[b.dataset.back]; try { t === "messages" ? await call("PUT", `messages/${x.id}`, { read: true }) : await call("POST", `${t}/${x.id}/restore`, {}); await refresh(); toast("שוחזר"); } catch (e) { oops(e); } });
+    $$("[data-kill]", m).forEach(b => b.onclick = async () => { const { t, x } = gone[b.dataset.kill]; if (await ask("למחוק לתמיד?", `„${x.title || x.name || x.caption || "הפריט"}” יימחק ולא יהיה אפשר לשחזר אותו.`, "מחיקה לתמיד")) try { await call("DELETE", `${t}/${x.id}?forever=1`); await refresh(); } catch (e) { oops(e); } });
+    $$("[data-user]", m).forEach(b => b.onclick = async () => { const u = S.users.find(q => q.id === +b.dataset.user); if (await ask("להסיר את הגישה?", `${u.name || u.email} לא יוכל להיכנס יותר לניהול.`, "הסרה")) try { await call("DELETE", `users/${u.id}`); await refresh(); } catch (e) { oops(e); } });
+    const add = $("#add", m), pw = $("#pw", m);
+    if (add) add.onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(new FormData(add)); busy($(".btn", add), "מוסיף…", async () => { try { const salt = newSalt(); await call("POST", "users", { name: v.name, email: v.email, salt, key: await stretch(v.pw, salt) }); await refresh(); toast("נוסף. אפשר למסור את המייל והסיסמה."); } catch (x) { oops(x); } }); };
+    if (pw) pw.onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(new FormData(pw)); busy($(".btn", pw), "מחליף…", async () => { try { const { salt: old } = await call("POST", "salt", { email: S.user.email }), salt = newSalt(); await call("POST", "password", { old: await stretch(v.old, old), salt, key: await stretch(v.pw, salt) }); pw.reset(); toast("הסיסמה הוחלפה"); } catch (x) { x.status === 401 ? toast(x.message, { bad: true }) : oops(x); } }); };
+  },
+};
+
+/* ------------------------------------------------------------------ editors */
+const bring = async url => { if (!url) return ""; try { const u = await upload(await call("POST", "image", { url }), true); return u ? u.ref : ""; } catch { toast("את התמונה לא הצלחתי להביא. אפשר להעלות אותה ידנית.", { bad: true }); return ""; } };
+
+/** One side sheet for every kind of item. `make` returns the fields, `read` the values to send. */
+function editor({ title, body, item, type, name, view, onOpen, read, after }) {
+  const d = node(`<dialog class="editor" aria-label="${esc(title)}"><form novalidate><header><h2>${esc(title)}</h2><button class="btn quiet" type="button" data-x>סגירה</button></header><div class="body">${body}<p class="err" role="alert" hidden></p></div><footer><button class="btn main">שמירה</button>${view ? `<a class="btn" href="${view}" target="_blank">לצפייה באתר</a>` : ""}${item && item.id ? '<button class="btn quiet bad" type="button" data-del>מחיקה</button>' : ""}</footer></form></dialog>`);
+  const f = $("form", d), err = $(".err", d), snap = () => JSON.stringify(read(f)); let first = "", done = false;
+  const leave = async () => { if (done || snap() === first || await ask("לסגור בלי לשמור?", "השינויים שעשית כאן יימחקו.", "סגירה בלי שמירה", "חזרה לעריכה")) { done = true; d.close(); } };
+  $("[data-x]", d).onclick = leave; d.oncancel = e => { e.preventDefault(); leave(); }; d.onclose = () => d.remove(); d.onclick = e => { if (e.target === d && e.clientX > d.getBoundingClientRect().right) leave(); };
+  f.onsubmit = e => { e.preventDefault(); err.hidden = true; busy($("footer .main", d), "שומר…", async () => { try { await call(item && item.id ? "PUT" : "POST", item && item.id ? `${type}/${item.id}` : type, read(f)); if (after) await after(); done = true; d.close(); await refresh(); toast("נשמר ומופיע באתר"); } catch (x) { if (x.status === 401) return oops(x); err.textContent = x.message; err.hidden = false; err.scrollIntoView({ block: "center" }); if (!(x instanceof ApiError)) console.error(x); } }); };
+  if ($("[data-del]", d)) $("[data-del]", d).onclick = async () => { try { done = true; d.close(); await remove(type, item, name); } catch (x) { oops(x); } };
+  document.body.append(d); d.showModal(); if (onOpen) onOpen(d, f); first = snap(); return d;
+}
+const picture = (label, ref) => `<label class="pic${ref ? " has-img" : ""}"><span>${label}</span><input type="file" accept="image/*"><input type="hidden" name="image" value="${esc(ref || "")}"><span class="box">${ref ? `<img src="${pic(ref)}" alt="">` : "בחירת תמונה,<br>או גרירה לכאן"}</span></label>`;
+function setPicture(el, ref) { $("[name=image]", el).value = ref; el.classList.toggle("has-img", !!ref); $(".box", el).innerHTML = ref ? `<img src="${pic(ref)}" alt="">` : "בחירת תמונה,<br>או גרירה לכאן"; }
+function wirePicture(d) { const el = $(".pic", d); dropZone(el, $("[type=file]", el), async ([f]) => { el.classList.add("busy"); try { const u = await upload(f, true); if (u) setPicture(el, u.ref); } catch (e) { oops(e); } el.classList.remove("busy"); }); }
+const url = (k, label, v) => `<label class="f"><span>${label}</span><input name="${k}" dir="ltr" inputmode="url" autocomplete="off" value="${esc(v || "")}"></label>`;
+const check = (k, label, on) => `<label class="check"><input type="checkbox" name="${k}"${on ? " checked" : ""}>${label}</label>`;
+const val = (f, k) => f.elements[k].value, on = (f, k) => f.elements[k].checked;
+
+function editRelease(r = null, suggestion) {
+  const x = r || { visible: 1 }, isNew = !x.id;
+  editor({ title: isNew ? "ריליס חדש" : x.title, item: x, type: "releases", name: x.title, view: x.id && x.visible ? `${BASE}/releases/${x.slug}` : "", after: suggestion ? () => call("PUT", `finds/${suggestion.id}`, { state: "added" }) : null,
+    body: `${isNew && !suggestion ? '<div class="paste"><label class="f"><span>יש כבר קישור?</span><input id="paste" dir="ltr" inputmode="url" placeholder="https://"><small>מספוטיפיי, מסאונדקלאוד או מביטפורט. הפרטים יתמלאו לבד, ואפשר לתקן אותם.</small></label><div><button class="btn" type="button" id="pull">מילוי מהקישור</button></div></div>' : ""}
+      <label class="f"><span>שם הריליס</span><input name="title" dir="auto" maxlength="200" value="${esc(x.title)}"></label><label class="f"><span>אמן</span><input name="artist" dir="auto" maxlength="200" list="names" value="${esc(x.artist)}"><small>כמה אמנים מפרידים עם &amp;. שם שזהה לאמן באתר מקשר ביניהם לבד.</small></label><datalist id="names">${live("artists").map(a => `<option value="${esc(a.name)}">`).join("")}</datalist>
+      ${picture("עטיפה", x.cover)}<label class="f"><span>תאריך יציאה</span><input name="date" type="date" value="${esc(x.date && x.date.length === 4 ? x.date + "-01-01" : x.date || "")}"></label>
+      ${url("store", "קישור לחנות", x.store)}${url("beatport", "קישור לביטפורט", x.beatport)}${url("soundcloud", "קישור לסאונדקלאוד", x.soundcloud)}${url("spotify", "קישור לספוטיפיי", x.spotify)}
+      <div>${check("current", "הריליס הראשי בדף הבית", x.current)}${check("visible", "מוצג באתר", x.visible)}</div>`,
+    read: f => ({ title: val(f, "title"), artist: val(f, "artist"), cover: val(f, "image"), date: val(f, "date"), store: val(f, "store"), beatport: val(f, "beatport"), soundcloud: val(f, "soundcloud"), spotify: val(f, "spotify"), current: on(f, "current"), visible: on(f, "visible") }),
+    onOpen(d, f) {
+      wirePicture(d); const go = $("#pull", d); if (!go) return; const inp = $("#paste", d);
+      const pull = () => busy(go, "מביא פרטים…", async () => { try { const p = await call("POST", "lookup", { url: inp.value }); if (p.title) f.elements.title.value = p.title; if (p.artist) f.elements.artist.value = p.artist; if (p.date) f.elements.date.value = p.date.length === 10 ? p.date : ""; f.elements[p.service].value = p.url; if (p.image) { const ref = await bring(p.image); if (ref) setPicture($(".pic", d), ref); } toast([!p.title && "שם", !p.artist && "אמן", !p.image && "עטיפה"].filter(Boolean).length ? `נשאר להשלים: ${[!p.title && "שם", !p.artist && "אמן", !p.image && "עטיפה"].filter(Boolean).join(", ")}` : "הפרטים מולאו"); } catch (e) { oops(e); } });
+      go.onclick = pull; inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); pull(); } };
+    } });
+}
+function editArtist(a = null) {
+  const x = a || { visible: 1, grp: "musicians", links: {} };
+  editor({ title: x.id ? x.name : "אמן חדש", item: x, type: "artists", name: x.name, view: x.id && x.visible ? `${BASE}/artists/${x.slug}` : "", onOpen: wirePicture,
+    body: `<label class="f"><span>שם</span><input name="name" dir="auto" maxlength="80" value="${esc(x.name)}"></label><div role="radiogroup" aria-label="סוג"><span class="f"><span>סוג</span></span><div class="seg">${Object.entries(ONE).map(([k, t]) => `<label><input type="radio" name="grp" value="${k}"${x.grp === k ? " checked" : ""}><span>${t}</span></label>`).join("")}</div></div>
+      ${picture("תמונה", x.photo)}<label class="f"><span>כמה מילים על האמן</span><textarea name="bio" rows="6" dir="auto" maxlength="3000">${esc(x.bio)}</textarea><small>האתר באנגלית, אז כדאי לכתוב כאן באנגלית. שורה ריקה פותחת פסקה חדשה.</small></label>${Object.entries(LINK).map(([k, t]) => url(k, t, x.links[k])).join("")}${check("visible", "מוצג באתר", x.visible)}`,
+    read: f => ({ name: val(f, "name"), grp: val(f, "grp"), bio: val(f, "bio"), photo: val(f, "image"), links: Object.fromEntries(Object.keys(LINK).map(k => [k, val(f, k)])), visible: on(f, "visible") }) });
+}
+function editShot(g) {
+  editor({ title: "עריכת תמונה", item: g, type: "gallery", name: "התמונה", body: `<img src="${pic(g.image, "l")}" alt="" style="border-radius:10px;max-height:46vh"><label class="f"><span>כיתוב</span><input name="caption" dir="auto" maxlength="200" value="${esc(g.caption)}"><small>לא חובה. מופיע מתחת לתמונה.</small></label>${check("visible", "מוצג באתר", g.visible)}`,
+    read: f => ({ image: g.image, w: g.w, h: g.h, caption: val(f, "caption"), visible: on(f, "visible") }) });
+}
+start();

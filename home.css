@@ -206,3 +206,17 @@ html.live:not(.on) .bar,html.live:not(.on) .orbit{opacity:0}
 .live .stage::after{content:"";position:absolute;z-index:5;pointer-events:none;left:50%;top:50%;width:124vh;height:3px;margin:-1.5px 0 0 -62vh;border-radius:50%;background:linear-gradient(90deg,transparent,var(--ember) 18%,#ffd9c8 50%,var(--ember) 82%,transparent);box-shadow:0 0 34px 2px rgba(221,51,49,.55);transform:scaleX(0);animation:slit 2.6s cubic-bezier(.16,1,.3,1) .1s forwards;transition:opacity .35s}
 .live.on .stage::after{opacity:0}
 @keyframes slit{to{transform:none}}
+
+/* content from the admin panel */
+.links a[aria-current]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+.linky{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.legal a{text-decoration:underline;text-underline-offset:4px;padding:8px 0}
+.crew-all{margin-top:36px}
+.group.many ul{font-size:clamp(1.3rem,1.7vw,1.8rem);max-width:24em}
+.live .still{display:none}
+.live .release .display.long{max-width:6.6em;font-size:clamp(2.8rem,min(6.6vw,13vh),7.4rem);line-height:.92}
+.live.tall .release .display.long{max-width:none;font-size:clamp(2.6rem,12vw,5rem)}
+.live .release .lead{max-width:min(46ch,100vw - 2*var(--edge))}
+.live .crew-all{position:absolute;left:var(--edge);bottom:clamp(22px,6vh,60px);margin:0}
+.live.tall .crew-all{bottom:clamp(18px,3.4vh,34px)}
+@media (hover:hover) and (pointer:fine){.group a:hover,.release .display a:hover{color:var(--ember-hi)}}
