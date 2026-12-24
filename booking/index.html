@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Booking | Comet Collective</title>
-<meta name="description" content="Book a Comet Collective artist for your event, or send us your music.">
+<meta name="description" content="Book a Comet Collective artist for your event.">
 <link rel="canonical" href="https://lidorkrici.github.io/comet-preview/booking">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Comet Collective">
-<meta property="og:title" content="Booking"><meta property="og:description" content="Book a Comet Collective artist for your event, or send us your music.">
+<meta property="og:title" content="Booking"><meta property="og:description" content="Book a Comet Collective artist for your event.">
 <meta property="og:image" content="https://lidorkrici.github.io/comet-preview/assets/img/share.jpg"><meta property="og:url" content="https://lidorkrici.github.io/comet-preview/booking"><meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0b090b">
@@ -24,30 +24,32 @@
         <a href="/comet-preview/artists">Artists</a>
         
         <a href="https://cometcollective.ampsuite.com/store" target="_blank" rel="noopener">Music store</a>
-        <a href="/comet-preview/booking" aria-current="page">Booking</a></nav>
+        <a href="/comet-preview/booking" aria-current="page">Booking</a>
+        <a href="/comet-preview/contact">Contact</a></nav>
       <button class="btn small radio" type="button" aria-expanded="false" aria-controls="radio-panel" data-src="https://open.spotify.com/embed/playlist/5T09gkFZICaeryn95zBhck?theme=0"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>Comet Radio</button>
       <button class="btn small menu" type="button" aria-haspopup="dialog">Menu</button>
     </header>
     <div class="radio-panel" id="radio-panel" hidden></div>
 <main id="main" class="booking">
-  <div class="head"><div><h1>Booking</h1><p>Want a comet at your event, or your music on the label?</p></div></div>
+  <div class="head"><div><h1>Booking</h1><p>Choose an artist and tell us about your event. Sending music? See <a class="linky" href="/comet-preview/contact">Contact</a>.</p></div><a class="linky" href="mailto:booking@comet-collective.com">booking@comet-collective.com</a></div>
   <form class="letter" method="post" action="/comet-preview/api/contact">
-    <fieldset class="kinds"><legend>What is it about?</legend><label><input type="radio" name="kind" value="booking" checked><span>Book an artist</span></label><label><input type="radio" name="kind" value="demo"><span>Send music</span></label><label><input type="radio" name="kind" value="other"><span>Something else</span></label></fieldset>
+    <input type="hidden" name="kind" value="booking">
     <div class="two"><p><label for="f-name">Your name</label><input id="f-name" name="name" required maxlength="120" autocomplete="name"></p><p><label for="f-email">Email</label><input id="f-email" name="email" type="email" required maxlength="200" autocomplete="email"></p></div>
-    <p data-for="booking"><label for="f-artist">Artist</label><select id="f-artist" name="artist"><option value="">Not sure yet</option><optgroup label="Musicians"><option value="Artyshock">Artyshock</option><option value="Elastic">Elastic</option><option value="Exyoma">Exyoma</option><option value="Hazui">Hazui</option><option value="Groovity">Groovity</option><option value="Groovy Nonsense">Groovy Nonsense</option><option value="Jahrin">Jahrin</option><option value="Leex">Leex</option><option value="Mementomor">Mementomor</option><option value="Tektro">Tektro</option><option value="Reidak">Reidak</option><option value="OneMountain">OneMountain</option><option value="Widox">Widox</option><option value="Zapta">Zapta</option></optgroup><optgroup label="DJs"><option value="Benleben">Benleben</option><option value="Ethereal">Ethereal</option><option value="Ina">Ina</option><option value="Little Rose">Little Rose</option></optgroup><optgroup label="Art"><option value="Avigu Art">Avigu Art</option><option value="Diana D-Box">Diana D-Box</option><option value="Dreamnyx">Dreamnyx</option><option value="Empty Kid">Empty Kid</option><option value="Jessinkaa">Jessinkaa</option><option value="Yaakov Krechin">Yaakov Krechin</option></optgroup><optgroup label="Flow"><option value="Orel Malka">Orel Malka</option><option value="Yuval Raz">Yuval Raz</option><option value="Yifat Herzog">Yifat Herzog</option><option value="Tomer Wasserman">Tomer Wasserman</option></optgroup></select></p>
-    <div class="two" data-for="booking"><p><label for="f-date">Event date</label><input id="f-date" name="date" type="date"></p><p><label for="f-place">Location</label><input id="f-place" name="place" maxlength="160"></p></div>
+    <p><label for="f-artist">Artist</label><select id="f-artist" name="artist"><option value="">Not sure yet</option><optgroup label="Musicians"><option value="Artyshock">Artyshock</option><option value="Elastic">Elastic</option><option value="Exyoma">Exyoma</option><option value="Hazui">Hazui</option><option value="Groovity">Groovity</option><option value="GUYCHO">GUYCHO</option><option value="Groovy Nonsense">Groovy Nonsense</option><option value="Jahrin">Jahrin</option><option value="Leex">Leex</option><option value="Mementomor">Mementomor</option><option value="Tektro">Tektro</option><option value="Reidak">Reidak</option><option value="OneMountain">OneMountain</option><option value="Widox">Widox</option><option value="Zapta">Zapta</option></optgroup><optgroup label="DJs"><option value="Benleben">Benleben</option><option value="Ethereal">Ethereal</option><option value="Ina">Ina</option><option value="Little Rose">Little Rose</option></optgroup><optgroup label="Art"><option value="Ahia Meir Malul">Ahia Meir Malul</option><option value="Avigu Art">Avigu Art</option><option value="Diana D-Box">Diana D-Box</option><option value="Dreamnyx">Dreamnyx</option><option value="Empty Kid">Empty Kid</option><option value="Jessinkaa">Jessinkaa</option><option value="ShimiZz">ShimiZz</option><option value="Yaakov Krechin">Yaakov Krechin</option></optgroup><optgroup label="Flow"><option value="Orel Malka">Orel Malka</option><option value="Yuval Raz">Yuval Raz</option><option value="Yifat Herzog">Yifat Herzog</option><option value="Tomer Wasserman">Tomer Wasserman</option></optgroup></select></p>
+    <div class="two"><p><label for="f-date">Event date</label><input id="f-date" name="date" type="date"></p><p><label for="f-place">Location</label><input id="f-place" name="place" maxlength="160"></p></div>
     <p><label for="f-msg">Message</label><textarea id="f-msg" name="message" rows="6" required maxlength="4000"></textarea></p>
     <p class="trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></p>
     <p class="err" role="alert" hidden></p>
     <div class="send"><button class="btn main" type="submit">Send message</button><p>We use these details only to answer you. <a class="linky" href="/comet-preview/privacy">Privacy</a></p></div>
   </form>
-  <div class="sent" role="status" hidden><h2>Message received.</h2><p>We will write back to your email.</p><a class="btn main" href="/comet-preview/releases">Listen while you wait</a></div></main>
-<footer class="foot"><a class="foot-logo" href="/comet-preview/"><img src="/comet-preview/assets/img/comet-logo.webp" width="508" height="190" alt="Comet Collective, home" loading="lazy"></a><nav class="social" aria-label="Comet Collective elsewhere"><a href="https://www.instagram.com/comet_musicians/" target="_blank" rel="noopener">Instagram</a><a href="https://open.spotify.com/playlist/5T09gkFZICaeryn95zBhck" target="_blank" rel="noopener">Spotify</a><a href="https://soundcloud.com/comet-collective" target="_blank" rel="noopener">SoundCloud</a><a href="https://www.beatport.com/label/comet-musicians/101053" target="_blank" rel="noopener">Beatport</a><a href="https://www.youtube.com/@cometmusicians" target="_blank" rel="noopener">YouTube</a><a href="https://www.facebook.com/cometmusicians" target="_blank" rel="noopener">Facebook</a></nav><p class="legal">© 2026 Comet Collective. All rights reserved. <a href="/comet-preview/privacy">Privacy</a></p></footer>
+  <div class="sent" role="status" hidden><h2>Message received.</h2><p>Thank you for writing to us.</p><a class="btn main" href="/comet-preview/releases">Listen to our releases</a></div></main>
+<footer class="foot"><a class="foot-logo" href="/comet-preview/"><img src="/comet-preview/assets/img/comet-logo.webp" width="508" height="190" alt="Comet Collective, home" loading="lazy"></a><nav class="social" aria-label="Comet Collective elsewhere"><a href="https://www.instagram.com/comet_musicians/" target="_blank" rel="noopener">Instagram</a><a href="https://open.spotify.com/playlist/5T09gkFZICaeryn95zBhck" target="_blank" rel="noopener">Spotify</a><a href="https://soundcloud.com/comet-collective" target="_blank" rel="noopener">SoundCloud</a><a href="https://www.beatport.com/label/comet-musicians/101053" target="_blank" rel="noopener">Beatport</a><a href="https://www.youtube.com/@cometcollective" target="_blank" rel="noopener">YouTube</a><a href="https://www.facebook.com/cometmusicians" target="_blank" rel="noopener">Facebook</a></nav><p class="legal">© 2026 Comet Collective. All rights reserved. <a href="/comet-preview/privacy">Privacy</a></p></footer>
 <dialog class="sheet" aria-label="Menu"><button class="btn small" type="button" data-close>Close</button><nav><a href="/comet-preview/releases">Releases</a>
         <a href="/comet-preview/artists">Artists</a>
         
         <a href="https://cometcollective.ampsuite.com/store" target="_blank" rel="noopener">Music store</a>
-        <a href="/comet-preview/booking" aria-current="page">Booking</a></nav></dialog>
+        <a href="/comet-preview/booking" aria-current="page">Booking</a>
+        <a href="/comet-preview/contact">Contact</a></nav></dialog>
 <script src="/comet-preview/common.js"></script>
 <script src="/comet-preview/pages.js"></script>
 <script>if("serviceWorker"in navigator)navigator.serviceWorker.register("/comet-preview/sw.js").catch(()=>{})</script>

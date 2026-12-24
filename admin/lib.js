@@ -69,9 +69,9 @@ export function dropZone(el, input, take) {
 
 /* ---------- order by dragging the handle, or with the arrow keys on it ---------- */
 export function sortable(box, done) {
-  let item = null, before = ""; const ids = () => $$(":scope > [data-id]", box).map(x => +x.dataset.id), edge = 90; let raf = 0, py = 0;
+  let item = null, before = ""; const ids = () => $$(":scope > [data-id]", box).map(x => +x.dataset.id), edge = 90, view = box.closest(".editor .body") || window; let raf = 0, py = 0;
   const end = () => { if (!item) return; cancelAnimationFrame(raf); item.classList.remove("drag"); document.body.classList.remove("sorting"); item = null; if (ids().join() !== before) done(ids()); };
-  const roll = () => { if (!item) return; if (py < edge) scrollBy(0, -(edge - py) / 6); else if (py > innerHeight - edge) scrollBy(0, (py - innerHeight + edge) / 6); raf = requestAnimationFrame(roll); };
+  const roll = () => { if (!item) return; if (py < edge) view.scrollBy(0, -(edge - py) / 6); else if (py > innerHeight - edge) view.scrollBy(0, (py - innerHeight + edge) / 6); raf = requestAnimationFrame(roll); };
   box.addEventListener("pointerdown", e => { const g = e.target.closest(".grip"); if (!g || e.button) return; e.preventDefault(); g.focus({ preventScroll: true }); item = g.closest("[data-id]"); before = ids().join(); item.classList.add("drag"); document.body.classList.add("sorting"); py = e.clientY; g.setPointerCapture(e.pointerId); roll(); });
   box.addEventListener("pointermove", e => { if (!item) return; py = e.clientY; const o = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-id]"); if (!o || o === item || o.parentNode !== box) return; const all = [...box.children]; box.insertBefore(item, all.indexOf(item) < all.indexOf(o) ? o.nextSibling : o); });
   box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);

@@ -4,7 +4,7 @@
   const $ = (s, c = document) => c.querySelector(s), $$ = (s, c = document) => [...c.querySelectorAll(s)];
 
   /* release finder */
-  const list = $(".releases .cards"), field = $("#q"), who = $("#who");
+  const list = $(".releases .rows"), field = $("#q"), who = $("#who");
   if (list) {
     const items = $$("li", list), all = $(".all"), none = $(".none"), count = $("[data-count]"), total = count.textContent; let open = !all;
     const run = () => {
@@ -20,19 +20,27 @@
     if (field.value || who.value) run(); addEventListener("pageshow", e => { if (e.persisted || field.value || who.value) run(); });
   }
 
-  /* the clicked picture grows into the page it opens */
-  document.addEventListener("click", e => { const a = e.target.closest("a.card"); if (a && !e.ctrlKey && !e.metaKey) { $$(".main-art").forEach(f => f.style.viewTransitionName = "none"); $(".art", a).style.viewTransitionName = "cover"; } });
-  addEventListener("pageshow", e => { if (e.persisted) $$(".art").forEach(a => a.style.viewTransitionName = ""); });
-
-  /* photos */
-  const light = $(".light");
+  /* pictures and clips */
+  const light = $(".light"); let shown = [], at = 0;
   if (light) {
-    $$(".frames button").forEach(b => b.addEventListener("click", () => { const i = $("img", light); i.src = b.dataset.full; i.alt = $("img", b).alt; $("p", light).textContent = b.dataset.cap; light.showModal(); }));
-    light.addEventListener("click", e => { if (e.target === light || e.target.closest("[data-close]")) light.close(); });
-    light.addEventListener("close", () => $("img", light).removeAttribute("src"));
+    const stage = $(".stage", light), steps = $$("[data-step]", light), make = (tag, set) => Object.assign(document.createElement(tag), set);
+    const show = i => {
+      at = i; const a = shown[i], d = a.dataset, name = $("img", a).alt; let x;
+      if (d.yt) x = make("iframe", { src: `https://www.youtube-nocookie.com/embed/${d.yt}?autoplay=1&rel=0&start=${d.start || 0}`, allow: "autoplay; encrypted-media; fullscreen", title: name });
+      else if (d.clip) x = make("video", { src: a.href, poster: d.clip, controls: true, autoplay: true, playsInline: true }), x.setAttribute("aria-label", name);
+      else x = make("img", { src: a.href, alt: name });
+      if (d.w) { x.width = d.w; x.height = d.h; } stage.replaceChildren(x);
+      $("p", light).textContent = [d.cap, shown.length > 1 ? `${i + 1} of ${shown.length}` : ""].filter(Boolean).join(", "); steps.forEach(b => b.hidden = shown.length < 2);
+    };
+    const step = n => show((at + n + shown.length) % shown.length);
+    $$(".frames").forEach(f => f.addEventListener("click", e => { const a = e.target.closest("a"); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); shown = $$("a", f); show(shown.indexOf(a)); light.showModal(); }));
+    light.addEventListener("click", e => { const b = e.target.closest("[data-step]"); if (b) step(+b.dataset.step); else if (e.target === light || e.target.closest("[data-close]")) light.close(); });
+    light.addEventListener("keydown", e => { if (e.target.closest("video") || shown.length < 2) return; if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); });
+    light.addEventListener("close", () => { stage.replaceChildren(); const a = shown[at]; if (a && a.offsetParent) a.focus({ preventScroll: true }); });
   }
+  $$("[data-more]").forEach(b => b.addEventListener("click", () => { const l = b.parentNode.previousElementSibling, next = $$("a", l)[12]; l.classList.remove("cut"); b.parentNode.remove(); if (next) next.focus({ preventScroll: true }); }));
 
-  /* booking */
+  /* booking and contact */
   const form = $(".letter");
   if (form) {
     const err = $(".err", form), send = $("[type=submit]", form);

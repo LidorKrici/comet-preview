@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" class="sub">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact | Comet Collective</title>
+<meta name="description" content="Send your music to Comet Collective, or write to us.">
+<link rel="canonical" href="https://lidorkrici.github.io/comet-preview/contact">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Comet Collective">
+<meta property="og:title" content="Contact"><meta property="og:description" content="Send your music to Comet Collective, or write to us.">
+<meta property="og:image" content="https://lidorkrici.github.io/comet-preview/assets/img/share.jpg"><meta property="og:url" content="https://lidorkrici.github.io/comet-preview/contact"><meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b090b">
+<link rel="icon" href="/comet-preview/assets/img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/comet-preview/home.css">
+<link rel="stylesheet" href="/comet-preview/pages.css">
+<script src="/comet-preview/boot.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+      <a class="bar-logo" href="/comet-preview/"><img src="/comet-preview/assets/img/comet-logo.webp" width="508" height="190" alt="Comet Collective, home"></a>
+      <nav class="links" aria-label="Main"><a href="/comet-preview/releases">Releases</a>
+        <a href="/comet-preview/artists">Artists</a>
+        
+        <a href="https://cometcollective.ampsuite.com/store" target="_blank" rel="noopener">Music store</a>
+        <a href="/comet-preview/booking">Booking</a>
+        <a href="/comet-preview/contact" aria-current="page">Contact</a></nav>
+      <button class="btn small radio" type="button" aria-expanded="false" aria-controls="radio-panel" data-src="https://open.spotify.com/embed/playlist/5T09gkFZICaeryn95zBhck?theme=0"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>Comet Radio</button>
+      <button class="btn small menu" type="button" aria-haspopup="dialog">Menu</button>
+    </header>
+    <div class="radio-panel" id="radio-panel" hidden></div>
+<main id="main" class="contact">
+  <div class="head"><div><h1>Contact</h1><p>Send us your music, or just write to us. For events, use the <a class="linky" href="/comet-preview/booking">booking page</a>.</p></div></div>
+  <div class="sides"><section><form class="letter" method="post" action="/comet-preview/api/contact">
+    <fieldset class="kinds"><legend>What is it about?</legend><label><input type="radio" name="kind" value="demo" checked><span>Send music</span></label><label><input type="radio" name="kind" value="other"><span>Something else</span></label></fieldset>
+    <div class="two"><p><label for="f-name">Your name</label><input id="f-name" name="name" required maxlength="120" autocomplete="name"></p><p><label for="f-email">Email</label><input id="f-email" name="email" type="email" required maxlength="200" autocomplete="email"></p></div>
+    
+    <p><label for="f-msg">Message</label><textarea id="f-msg" name="message" rows="6" required maxlength="4000" aria-describedby="f-hint"></textarea><small id="f-hint" data-for="demo">Add your Google Drive or Dropbox link, with public access.</small></p>
+    <p class="trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></p>
+    <p class="err" role="alert" hidden></p>
+    <div class="send"><button class="btn main" type="submit">Send message</button><p>We use these details only to answer you. <a class="linky" href="/comet-preview/privacy">Privacy</a></p></div>
+  </form>
+  <div class="sent" role="status" hidden><h2>Message received.</h2><p>Thank you for writing to us.</p><a class="btn main" href="/comet-preview/releases">Listen to our releases</a></div></section>
+    <section class="how"><h2>Sending us music</h2><p>If you&#39;re looking to become a part of our community and shine as a Comet, we invite you to submit an unreleased mix you&#39;ve crafted yourself without a limiter, accompanied by your EPK or social links, and a Google Drive or Dropbox link to your music. Please make sure the link is set to public access (anyone with the link can view/download), as we do not accept links from third-party platforms such as WeTransfer, SoundCloud, or similar services.</p><p>We strongly encourage you to explore our playlist beforehand. If you believe your music resonates with our style, please share tracks within the 100-150 bpm range, with an electronic and psychedelic tone being a must.</p><p>To help us get to know you better, it&#39;s mandatory to tell us about yourself and your music. We want to hear your story and understand who you are both as a person and as a musician. This helps us get a better sense of your artistic vision and how you might fit into our community.</p><p>Due to the high volume of submissions, we cannot respond to every application. Please ensure you follow our requirements, as we will only review submissions that meet them.</p><p><a class="linky" href="https://open.spotify.com/playlist/5T09gkFZICaeryn95zBhck" target="_blank" rel="noopener">Listen to our playlist on Spotify</a></p></section></div></main>
+<footer class="foot"><a class="foot-logo" href="/comet-preview/"><img src="/comet-preview/assets/img/comet-logo.webp" width="508" height="190" alt="Comet Collective, home" loading="lazy"></a><nav class="social" aria-label="Comet Collective elsewhere"><a href="https://www.instagram.com/comet_musicians/" target="_blank" rel="noopener">Instagram</a><a href="https://open.spotify.com/playlist/5T09gkFZICaeryn95zBhck" target="_blank" rel="noopener">Spotify</a><a href="https://soundcloud.com/comet-collective" target="_blank" rel="noopener">SoundCloud</a><a href="https://www.beatport.com/label/comet-musicians/101053" target="_blank" rel="noopener">Beatport</a><a href="https://www.youtube.com/@cometcollective" target="_blank" rel="noopener">YouTube</a><a href="https://www.facebook.com/cometmusicians" target="_blank" rel="noopener">Facebook</a></nav><p class="legal">© 2026 Comet Collective. All rights reserved. <a href="/comet-preview/privacy">Privacy</a></p></footer>
+<dialog class="sheet" aria-label="Menu"><button class="btn small" type="button" data-close>Close</button><nav><a href="/comet-preview/releases">Releases</a>
+        <a href="/comet-preview/artists">Artists</a>
+        
+        <a href="https://cometcollective.ampsuite.com/store" target="_blank" rel="noopener">Music store</a>
+        <a href="/comet-preview/booking">Booking</a>
+        <a href="/comet-preview/contact" aria-current="page">Contact</a></nav></dialog>
+<script src="/comet-preview/common.js"></script>
+<script src="/comet-preview/pages.js"></script>
+<script>if("serviceWorker"in navigator)navigator.serviceWorker.register("/comet-preview/sw.js").catch(()=>{})</script>
+</body>
+</html>
