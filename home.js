@@ -68,7 +68,7 @@ const start = () => {
   sun.shadow.radius = 9; sun.shadow.blurSamples = lite ? 10 : 18; sun.shadow.bias = -.0004;
   scene.add(sun, sun.target);
   const wall = new T.Mesh(new T.PlaneGeometry(90, 60), new T.ShadowMaterial({ color: lin("#2a1512"), opacity: .34 }));
-  wall.position.z = -2.1; wall.receiveShadow = true; scene.add(wall);
+  wall.position.z = -2.1; wall.receiveShadow = true; scene.add(wall); const paperShade = lin("#2a1512"), emberShade = lin("#160102");
 
   /* ------------------------------------------------------------------ shared GLSL */
   const NOISE = `
@@ -169,6 +169,7 @@ const start = () => {
     /* rings of dust: flat like the rings of a planet, thin where they pass the eye and wide at the ends */
     const thin = band(.012, .024, .03), ng = new T.SphereGeometry(.108, 48, 32), R0 = 1.47, R1 = 1.93, RM = 2.07, OFF = .35;
     const flat = (() => { const M = 420, r0 = R0 - .27, r1 = R1 + .27, pos = new Float32Array(M * 6), idx = []; for (let j = 0; j < M; j++) { const a = j / M * Math.PI * 2, t = (j + 1) % M; pos.set([Math.cos(a) * r0, Math.sin(a) * r0, 0, Math.cos(a) * r1, Math.sin(a) * r1, 0], j * 6); idx.push(j * 2, j * 2 + 1, t * 2 + 1, j * 2, t * 2 + 1, t * 2); } const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setIndex(idx); g.boundingSphere = null; return g; })();
+    const shade = band(.085, .0, .02), unseen = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
     /* rocks: lumps of very different sizes that travel with the ring */
     const rocks = seed => { const base = [new T.IcosahedronGeometry(1, 0), new T.IcosahedronGeometry(1, lite ? 1 : 3)], P3 = [], n3 = [], v = V(), n = lite ? 150 : 330; for (let i = 0; i < n; i++) { const big = i < 9, mid = i < 46, src = base[mid ? 1 : 0].attributes.position, size = big ? .034 + rnd(i + seed) * .034 : mid ? .010 + rnd(i + seed) * .013 : .0028 + rnd(i + seed) * .005, a = rnd(i * 3 + seed + 7) * 6.283, u = .1 + .8 * rnd(i * 5 + seed + 3), rr = lerp(R0, R1, u), cx = Math.cos(a) * rr, cy = Math.sin(a) * rr, cz = (rnd(i * 7 + seed) - .5) * .05, sx = .8 + rnd(i * 11 + seed) * .5, sy = .8 + rnd(i * 13 + seed) * .4;
         for (let q = 0; q < src.count; q++) { v.fromBufferAttribute(src, q).normalize(); const b = 1 + (mid ? .30 * Math.sin(v.x * 3.1 + i) * Math.sin(v.y * 3.7 + i * 2) + .13 * Math.sin(v.z * 8 + i * 3 + v.x * 6) : 0); P3.push(cx + v.x * size * sx * b, cy + v.y * size * sy * b, cz + v.z * size * b); n3.push(v.x, v.y, v.z); } }
@@ -198,7 +199,7 @@ const start = () => {
         fragmentShader: `uniform float uDim,uBall,uFront;uniform vec3 uDeep,uGlow,uHot,uStone;varying vec3 vN,vW;varying vec2 vP;${NOISE}${BEHIND}
           void main(){if(uFront<.5&&behind(vW))discard;vec3 N=normalize(vN),E=normalize(cameraPosition-vW);float far=smoothstep(.10,.92,normalize(vP).y),key=max(dot(N,normalize(vec3(-.35,.85,.45))),0.),bk=max(dot(N,normalize(-vW)),0.),rim=pow(1.-max(dot(N,E),0.),2.5),p=.55+.9*vn(vP.xyx*130.);
             vec3 c=(uDeep*.5+uStone*key*.8+uGlow*bk*.30)*p+uHot*rim*.16;gl_FragColor=vec4(c*uDim*(1.-far*.8),1.);}` });
-      const tilt = new T.Group(), spin = new T.Group(), m = new T.Group(), sheet = new T.Mesh(flat, dust), lumps = new T.Mesh(rocks(i * 400 + 11), stone), l = new T.Mesh(thin, metal); l.castShadow = true; sheet.renderOrder = 2; sheet.frustumCulled = false; m.add(sheet, lumps); spin.add(m, l);
+      const tilt = new T.Group(), spin = new T.Group(), m = new T.Group(), sheet = new T.Mesh(flat, dust), lumps = new T.Mesh(rocks(i * 400 + 11), stone), l = new T.Mesh(thin, metal); l.castShadow = true; sheet.renderOrder = 2; sheet.frustumCulled = false; const caster = new T.Mesh(shade, unseen); caster.castShadow = true; lumps.castShadow = true; m.add(sheet, lumps, caster); spin.add(m, l);
       const nodes = [0, Math.PI].map(a => { const n = new T.Mesh(ng, nodeMat); n.castShadow = true; n.userData.a = a; n.add(air(.27, .4, .5)); spin.add(n); return n; });
       tilt.add(spin); orbits.add(tilt); rings.push({ tilt, spin, nodes, sg, R: RM, off: OFF, wide: m, lumps, thin: l, inks });
     });
@@ -237,6 +238,28 @@ const start = () => {
     tail.geometry.setAttribute("position", new T.BufferAttribute(new Float32Array(tailN * 3), 3));
     tail.geometry.setAttribute("aS", new T.BufferAttribute(a, 4)); tail.frustumCulled = false; scene.add(tail);
   }
+
+  /* the last scene: the red wall is lit by the eye itself, a wave runs through it when the word lands, and sparks rise */
+  const glow = new T.Mesh(new T.PlaneGeometry(90, 60), new T.ShaderMaterial({ depthWrite: false, uniforms: { uTime, uPulse, uFin: { value: 0 }, uMid: { value: 3.7 }, uSpan: { value: 9 }, uEmber: { value: lin(C.ember) } },
+    vertexShader: `varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `uniform float uTime,uPulse,uFin,uMid,uSpan;uniform vec3 uEmber;varying vec2 vP;${NOISE}
+      void main(){
+        float k=smoothstep(.0,.75,uFin),r=length(vP),a=atan(vP.y,vP.x);vec2 q=vP/max(r,1e-3),c=(vP-vec2(uMid,0.))/vec2(uSpan*1.12,uSpan*.62);
+        float smoke=fbm(vec3(vP*.22,uTime*.05)),fine=fbm(vec3(vP*.7+smoke*2.4,uTime*.07));
+        float rays=pow(vn(vec3(q*5.,uTime*.10)),2.)*.7+pow(vn(vec3(q*13.+4.,uTime*.16)),3.)*.8;
+        float eye=exp(-r*.34)*1.15+exp(-r*.12)*.40,stage=exp(-dot(c,c)*1.15);
+        float lit=stage*.50+eye*(.55+.62*rays)+(smoke-.47)*.55*(.35+stage)+(fine-.47)*.18;
+        vec3 deep=vec3(.030,.0012,.0010),col=mix(deep,uEmber*vec3(1.02,.9,.8),clamp(lit,0.,1.));col+=vec3(.75,.085,.020)*max(lit-.92,0.)*.9;
+        float w=smoothstep(.52,1.,uFin),R=w*30.,ring=exp(-pow((r-R)/(.35+R*.06),2.))*(1.-w)*step(.001,w);float R2=uPulse*30.;ring+=exp(-pow((r-R2)/(.35+R2*.06),2.))*(1.-uPulse);
+        col+=vec3(1.,.22,.09)*ring*.75;
+        gl_FragColor=vec4(mix(uEmber,col,k),1.);}` }));
+  glow.position.z = -2.2; glow.renderOrder = -3; scene.add(glow);
+  const sparks = new T.Points(new T.BufferGeometry(), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uTime, uPx: { value: 1 }, uFin: { value: 0 }, uMid: { value: 3.7 }, uSpan: { value: 9 } },
+    vertexShader: `attribute vec4 aS;uniform float uTime,uPx,uFin,uMid,uSpan;varying float vA;void main(){float t=fract(aS.w+uTime*(.018+.05*aS.y)),x=(aS.x-.5)*uSpan*3.2,y=(t-.5)*uSpan*1.7;
+      vec3 p=vec3(uMid+x+sin(uTime*(.3+aS.y)+aS.z*40.)*.35+t*1.2,y,mix(-1.7,5.5,aS.z*aS.z));vec4 mv=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
+      vA=smoothstep(.45,1.,uFin)*smoothstep(0.,.12,t)*smoothstep(1.,.45,t)*(.35+.65*pow(.5+.5*sin(uTime*(2.+5.*aS.y)+aS.x*90.),2.));gl_PointSize=clamp(uPx*(.010+.045*pow(aS.y,5.))/max(-mv.z,.1)*3.2,1.,uPx*.02);}`,
+    fragmentShader: `varying float vA;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4((vec3(1.,.30,.09)*smoothstep(.5,.0,d)+vec3(1.,.75,.5)*smoothstep(.2,.0,d))*vA*.9,1.);}` }));
+  { const n = lite ? 260 : 620, a = new Float32Array(n * 4); for (let i = 0; i < a.length; i++) a[i] = Math.random(); sparks.geometry.setAttribute("position", new T.BufferAttribute(new Float32Array(n * 3), 3)); sparks.geometry.setAttribute("aS", new T.BufferAttribute(a, 4)); sparks.frustumCulled = false; scene.add(sparks); }
 
   /* stars far away, plus dust that wraps around the camera and stretches with speed */
   const stars = new T.Points(new T.BufferGeometry(), new T.ShaderMaterial({
@@ -421,12 +444,12 @@ const start = () => {
     theme.content = [C.night, C.bone, C.ember][w];
     scene.background = lin(space ? "#000000" : paper ? C.bone : C.ember);
     tail.visible = stars.visible = dust.visible = coma.visible = space;
-    wall.visible = !space; sun.intensity = space ? .0001 : 2.4; sun.castShadow = !space;
+    wall.visible = !space; glow.visible = sparks.visible = w === 2; wall.material.color.copy(w === 2 ? emberShade : paperShade); wall.material.opacity = w === 2 ? .50 : .34; w === 2 ? sun.position.set(-5, 6.2, 14) : sun.position.set(-7, 10, 14); sun.intensity = space ? .0001 : w === 2 ? 1.75 : 2.4; sun.castShadow = !space;
     deck.visible = paper; nucleus.visible = !paper; crew.visible = space;
     metal.color.set(paper ? "#171011" : "#efe7e0"); metal.roughness = paper ? .3 : .24; metal.metalness = w === 2 ? .15 : 1; metal.envMapIntensity = paper ? 1.15 : w === 2 ? .7 : 1.5;
-    nodeMat.uniforms.uSolid.value = paper ? 1 : 0; nodeMat.uniforms.uIn.value.copy(lin(paper ? C.ember : w === 2 ? "#120304" : "#050202")); nodeMat.uniforms.uOut.value.set(...(w === 2 ? [.86, .76, .69] : [2.3, .46, .15])); airs.forEach(m => { m.visible = space; }); rings.forEach(r => { r.wide.visible = !paper; r.thin.visible = paper; r.nodes.forEach(n => n.scale.setScalar(paper ? .87 : 1)); });
+    nodeMat.uniforms.uSolid.value = paper ? 1 : 0; nodeMat.uniforms.uIn.value.copy(lin(paper ? C.ember : w === 2 ? "#120304" : "#050202")); nodeMat.uniforms.uOut.value.set(...(w === 2 ? [.86, .76, .69] : [2.3, .46, .15])); airs.forEach((m, i) => { m.visible = space || w === 2 && !i; }); rings.forEach(r => { r.wide.visible = !paper; r.thin.visible = paper; r.nodes.forEach(n => n.scale.setScalar(paper ? .87 : 1)); });
     { const k = rings[0].inks, red = w === 2; k.uDeep.value.set(...(red ? [.045, .004, .004] : [.050, .0034, .0018])); k.uGlow.value.set(...(red ? [.62, .47, .40] : [.64, .031, .011])); k.uHot.value.set(...(red ? [.98, .86, .78] : [1.7, .275, .105])); k.uBody.value = red ? .9 : .7; k.uStone.value.set(...(red ? [.22, .15, .13] : [.27, .047, .025])); }
-    bloom.enabled = space; grade.uniforms.uSpace.value = space ? 1 : 0;
+    bloom.enabled = !paper; bloom.strength = w === 2 ? .2 : .34; grade.uniforms.uSpace.value = space ? 1 : w === 2 ? .45 : 0;
   }
 
   /* ------------------------------------------------------------------ framing, depends on the viewport */
@@ -437,16 +460,16 @@ const start = () => {
     W = stage.clientWidth; H = stage.clientHeight; const asp = W / H; tall = asp < 1.05; root.classList.toggle("tall", tall);
     camera.aspect = asp; renderer.setSize(W, H, false); composer.setPixelRatio(dpr); composer.setSize(W, H);
     grade.uniforms.uAspect.value = asp; const px = H * dpr;
-    tail.material.uniforms.uPx.value = stars.material.uniforms.uPx.value = px;
+    tail.material.uniforms.uPx.value = stars.material.uniforms.uPx.value = sparks.material.uniforms.uPx.value = px;
     const logoC = (LOGO.x0 + LOGO.x1) / 2, logoW = LOGO.x1 - LOGO.x0;
     if (!tall) {
       const visH = Math.max(logoW / .84 / asp, 7.4), k = H / visH;
       F.hero = { cx: logoC, cy: -visH * (.5 - .45), r: rFor(visH) };
       const under = H * .45 + LOGO.y * k;
       root.style.setProperty("--logo-left", (W / 2 - logoW / 2 * k) + "px"); root.style.setProperty("--under-logo", under + "px");
-      const fh = Math.max(logoW / .74 / asp, 8.6), kf = H / fh;
-      F.fin = { cx: logoC, cy: -fh * (.5 - .44), r: rFor(fh) };
-      root.style.setProperty("--fin-top", (H * .44 - LOGO.y * kf) + "px"); root.style.setProperty("--fin-bottom", (H * .44 + LOGO.y * kf) + "px");
+      const fh = Math.max(logoW / .86 / asp, 8.8), kf = H / fh, mid = asp > 1.5 ? .43 : .44;
+      F.fin = { cx: logoC, cy: -fh * (.5 - mid), r: rFor(fh) }; glow.material.uniforms.uMid.value = sparks.material.uniforms.uMid.value = logoC; glow.material.uniforms.uSpan.value = sparks.material.uniforms.uSpan.value = Math.max(fh * asp * .5, 6);
+      root.style.setProperty("--fin-top", (H * mid - LOGO.y * kf) + "px"); root.style.setProperty("--fin-bottom", (H * mid + LOGO.y * kf) + "px");
       F.you = { cx: -Math.min(2.05, 1.16 * asp), cy: 0, r: rFor(4.3) };
       F.deck = { cx: 0, cy: 0, r: rFor(Math.max(8.4, 14.4 / asp)), x: Math.min(1.95, 1.12 * asp), y: -.22 };
       F.crew = { cx: -Math.min(3.5, 1.95 * asp), cy: 0, r: rFor(8.7) }; F.watch = { cx: 0, cy: -1.2, r: 46 };
@@ -454,7 +477,7 @@ const start = () => {
       const visH = 4.9 / asp, k = H / visH;
       F.hero = { cx: 0, cy: -visH * (.5 - .33), r: rFor(visH) }; root.style.setProperty("--under-logo", (H * .33 + 2.1 * k) + "px");
       const fh = Math.max(5.2 / asp, 8.8), kf = H / fh;
-      F.fin = { cx: 0, cy: -fh * (.5 - .40), r: rFor(fh) };
+      F.fin = { cx: 0, cy: -fh * (.5 - .40), r: rFor(fh) }; glow.material.uniforms.uMid.value = sparks.material.uniforms.uMid.value = 0; glow.material.uniforms.uSpan.value = sparks.material.uniforms.uSpan.value = fh * .62;
       root.style.setProperty("--fin-top", (H * .40 - 2.0 * kf) + "px"); root.style.setProperty("--fin-bottom", (H * .40 + 1.9 * kf) + "px");
       const yh = Math.max(4.4 / asp, 7.4); F.you = { cx: 0, cy: -.2 * yh, r: rFor(yh) };
       F.deck = { cx: 0, cy: 0, r: rFor(6.4 / asp), x: -.35, y: -.35 };
@@ -656,11 +679,12 @@ const start = () => {
     if (crew.visible) { crew.scale.setScalar(lerp(.35, 1, Math.min(S.crew, 1)) * Math.max(1, S.crew)); crew.rotation.set(P.y * -.08, P.x * .12, 0);
       bands.forEach((b, i) => { const on = clamp(1 - Math.abs(S.crewOn - i)); b.m.material.uniforms.uA.value = S.crewA * lerp(.55, 1, on); b.m.material.uniforms.uHot.value = on; b.m.material.uniforms.uOff.value += dt * (.012 + .012 * on) * (i % 2 ? 1 : -1); b.g.scale.setScalar(1 + on * .05); }); }
 
+    glow.material.uniforms.uFin.value = sparks.material.uniforms.uFin.value = S.fin;
     const g = grade.uniforms; g.uBlack.value = Math.max(S.black, 1 - I.lights); g.uEye.value.set(Math.min(S.eyeW, I.lidW), S.eyeW < I.lidW ? S.eyeH : I.lidH); g.uFlood.value = S.flood;
     composer.render(dt);
 
     /* keep it smooth on weaker machines: lower the resolution, never the frame rate */
-    if (document.visibilityState === "visible" && time > 4) { slow = ms > 24 ? slow + 1 : Math.max(0, slow - .5); if (slow > 45 && dpr > .8) { slow = 0; dpr = Math.max(.8, dpr * .82); renderer.setPixelRatio(dpr); composer.setPixelRatio(dpr); tail.material.uniforms.uPx.value = stars.material.uniforms.uPx.value = H * dpr; } }
+    if (document.visibilityState === "visible" && time > 4) { slow = ms > 24 ? slow + 1 : Math.max(0, slow - .5); if (slow > 45 && dpr > .8) { slow = 0; dpr = Math.max(.8, dpr * .82); renderer.setPixelRatio(dpr); composer.setPixelRatio(dpr); tail.material.uniforms.uPx.value = stars.material.uniforms.uPx.value = sparks.material.uniforms.uPx.value = H * dpr; } }
   }
 
   /* ------------------------------------------------------------------ input */
