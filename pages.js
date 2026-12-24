@@ -5,15 +5,35 @@
 
   /* the large picture follows the line under the pointer, the keyboard, or the chosen artist */
   const box = $(".stage-pic"), wide = matchMedia("(min-width:901px)"); let now = "";
+  /* the strongest colour of a photo that is not skin; black and white photos keep the red of the label */
+  const room = $("main.artists"), shades = new Map(), shade = img => {
+    let s = shades.get(img.src);
+    if (!s) {
+      const N = 40, cv = document.createElement("canvas"), x = cv.getContext("2d", { willReadFrequently: true }), bins = Array.from({ length: 24 }, () => [0, 0, 0]); cv.width = cv.height = N; x.drawImage(img, 0, 0, N, N); const d = x.getImageData(0, 0, N, N).data; let all = 0;
+      for (let i = 0; i < d.length; i += 4) { const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, hi = Math.max(r, g, b), lo = Math.min(r, g, b), v = hi - lo; if (v < .06) continue; const h = (hi === r ? (g - b) / v + 6 : hi === g ? (b - r) / v + 2 : (r - g) / v + 4) % 6 * 60, sat = v / (1 - Math.abs(hi + lo - 1) + 1e-6), skin = h > 8 && h < 46 && sat < .93, w = v * v * (skin ? .07 : 1); const q = bins[Math.min(23, h / 15 | 0)]; q[0] += w; q[1] += w * h; q[2] += w * Math.min(1, sat); all += w; }
+      const top = bins.reduce((a, b) => (b[0] > a[0] ? b : a)); s = all / (N * N) < .0011 ? ["#c4201f", "#ff7a63"] : (() => { const h = top[1] / top[0], k = Math.max(.55, Math.min(.92, top[2] / top[0] * 1.15)); return [`hsl(${h.toFixed(0)} ${(k * 100).toFixed(0)}% 42%)`, `hsl(${h.toFixed(0)} ${(Math.max(.75, k) * 100).toFixed(0)}% ${h > 215 && h < 290 ? 76 : 68}%)`]; })();
+      shades.set(img.src, s);
+    }
+    return s;
+  };
+  const paint = s => { room.style.setProperty("--glow", s ? s[0] : "#c4201f"); room.style.setProperty("--name", s ? s[1] : "#ff7a63"); };
+  const tint = img => { if (room && img && img.naturalWidth) paint(shade(img)); };
+  /* without a pointer, the room takes the colour of the artist in the middle of the screen, and every artist keeps their own */
+  if (room && "IntersectionObserver" in window) {
+    const own = async (a, then) => { const i = $("img", a); if (!i) return then(null); try { await i.decode(); then(shade(i)); } catch {} };
+    const near = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting && !wide.matches) { near.unobserve(e.target); own(e.target, s => { if (s) $(".a", e.target).style.color = s[1]; }); } }), { rootMargin: "300px 0px" });
+    const middle = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting && !wide.matches) own(e.target, paint); }), { rootMargin: "-46% 0px -46% 0px" });
+    $$(".line", room).forEach(a => { near.observe(a); middle.observe(a); });
+  }
   const picture = url => {
     if (!box || url === now) return; now = url || "";
     const drop = keep => $$("img", box).forEach(i => i !== keep && i.remove());
-    if (!url) { drop(); box.classList.remove("on"); return; }
+    if (!url) { drop(); box.classList.remove("on"); if (room) paint(null); return; }
     const i = new Image(); i.alt = ""; i.src = url;
-    i.decode().catch(() => {}).then(() => { if (now !== url) return; box.append(i); box.classList.add("on"); setTimeout(() => { if (now === url) drop(i); }, 260); });
+    i.decode().catch(() => {}).then(() => { if (now !== url) return; box.append(i); box.classList.add("on"); tint(i); setTimeout(() => { if (now === url) drop(i); }, 260); });
   };
   const index = $(".index .list"), text = $(".stage-text");
-  if (box) { const first = $("img", box); now = first ? first.getAttribute("src") : ""; box.classList.toggle("on", !!first); }
+  if (box) { const first = $("img", box); now = first ? first.getAttribute("src") : ""; box.classList.toggle("on", !!first); if (first && wide.matches) first.decode().then(() => tint(first)).catch(() => {}); }
   if (box && index && !$(".letter", index)) {
     const look = e => { const a = e.target.closest("a[data-big],.line,.row"); if (!a || !wide.matches) return; picture(a.dataset.big); if (text && $(".gist", text)) { $(".a", text).textContent = a.dataset.about || $(".a", a).textContent; $(".gist", text).textContent = ($(".gist", a) || {}).textContent || ""; } };
     index.addEventListener("pointerover", look); index.addEventListener("focusin", look);

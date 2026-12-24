@@ -47,7 +47,6 @@ input,select,textarea{font:inherit;color:inherit}
 .stage-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--card);animation:show .24s var(--out)}
 @keyframes show{from{opacity:0}}
 .stage-text{min-height:7.2em}.stage-text .a{font-weight:500}.stage-text .gist{margin-top:6px;color:var(--soft);line-height:1.5;max-width:52ch}
-.artists .stage-pic img{filter:grayscale(1) contrast(1.06)}
 .releases .stage-pic{aspect-ratio:1}
 /* booking: the portrait is printed in one ink, straight onto the red */
 .booking .stage-pic{background:var(--page);isolation:isolate}.booking .stage-pic img{background:none}.booking .stage-pic img{filter:grayscale(1) contrast(1.2) brightness(1.55);mix-blend-mode:multiply}
@@ -55,13 +54,19 @@ input,select,textarea{font:inherit;color:inherit}
 .stage-text .who{font:200 clamp(2.6rem,4vw,4.4rem)/.95 var(--display)}.stage-text .who:empty{display:none}
 
 /* ---------- The lineup ---------- */
+/* its colour comes from the photo on show: --glow lights the room, --name is the same colour, bright enough to read */
+@property --glow{syntax:"<color>";inherits:true;initial-value:#c4201f}
+@property --name{syntax:"<color>";inherits:true;initial-value:#ff7a63}
+.artists{isolation:isolate;--glow:#c4201f;--name:#ff7a63;transition:--glow .6s var(--out),--name .3s var(--out)}
+.artists::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(58vw 78vh at 88% 34%,color-mix(in oklab,var(--glow) 48%,transparent),transparent 72%),radial-gradient(60vw 60vh at 4% 108%,color-mix(in oklab,var(--glow) 28%,transparent),transparent 70%)}
+.artists .group-of h2,.artists .line .n,.artists .jump span,.artists .stage-text .a{color:var(--name)}
 .group-of{scroll-margin-top:24px}.group-of+.group-of{margin-top:clamp(38px,3.4vw,58px)}
 .group-of h2{margin-bottom:6px;color:var(--soft);font:500 17px/1.4 var(--text)}
 .lineup{list-style:none;display:flex;flex-wrap:wrap;gap:clamp(2px,.45vw,9px) clamp(20px,2.1vw,42px)}
 .line{display:flex;align-items:flex-start;gap:7px;transition:opacity .18s var(--out)}
 .line .pic,.line .gist{display:none}
 .line .t{font:200 clamp(2.7rem,4.05vw,5.2rem)/1.1 var(--display);letter-spacing:-.012em}
-.line .n{margin-top:.55em;color:var(--soft);font-size:clamp(14px,1vw,17px);line-height:1.2;font-variant-numeric:tabular-nums;transition:color .18s var(--out)}
+.line .n{margin-top:.55em;color:var(--soft);font-size:clamp(14px,1vw,17px);line-height:1.2;font-variant-numeric:tabular-nums}
 .line .a{color:var(--soft)}
 @media (min-width:901px){.line .a{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 
@@ -195,7 +200,7 @@ label,.kinds legend{display:block;font-size:15px;font-weight:500;margin-bottom:7
 
 @media (hover:hover) and (pointer:fine){
   .lineup:has(.line:hover) .line:not(:hover),.releases .rows:has(.row:hover) .row:not(:hover){opacity:.42}
-  .line:hover .n{color:var(--fg)}
+  .line .t{transition:color .22s var(--out)}.line:hover .t{color:var(--name)}
   .back:hover,.jump a:hover,.foot a:hover,.hot h3 a:hover{text-decoration:underline;text-underline-offset:.24em;text-decoration-thickness:1px}
   .hear a:hover,.by a:hover,.facts a:hover,.linky:hover{color:var(--fg);text-decoration-color:currentColor}
   .out a:hover::before{transform:none}.out a:hover::after{transform:translate(4px,-4px);opacity:1}.out a:hover .glyph{transform:scale(1.14)}.out a:hover span{color:#f8e3dc}
@@ -211,8 +216,10 @@ label,.kinds legend{display:block;font-size:15px;font-weight:500;margin-bottom:7
   .index,.sides,.info,.bio{grid-template-columns:minmax(0,1fr)}
   .artists .stage,.releases .stage{display:none}
   .lineup{display:block}.line .n{display:none}
+  .artists .line .a{color:var(--name)}
+  .artists::before{background:radial-gradient(120vw 60vh at 100% 0,color-mix(in oklab,var(--glow) 46%,transparent),transparent 70%),radial-gradient(120vw 50vh at 0 110%,color-mix(in oklab,var(--glow) 30%,transparent),transparent 70%)}
   .line{display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-rows:auto auto 1fr;align-items:start;gap:0 18px;padding:12px 0}
-  .line .pic{display:block;grid-row:1/4;aspect-ratio:4/5}.line .pic img{filter:grayscale(1) contrast(1.06)}
+  .line .pic{display:block;grid-row:1/4;aspect-ratio:4/5}
   .line .t{font-size:clamp(1.9rem,10.2vw,3.6rem);overflow-wrap:anywhere}
   .line .a{font-size:15px;color:var(--fg);font-weight:500}
   .line .gist{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:5px;font-size:15px;line-height:1.45;color:var(--soft)}
