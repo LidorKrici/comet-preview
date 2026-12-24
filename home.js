@@ -83,42 +83,38 @@ const start = () => {
   const pathAt = (s, o = V()) => o.set(.8006 * s - .0006 * s * s, .2802 * s + .0013 * s * s, -.5296 * s + .0009 * s * s);
   const uTime = { value: 0 }, uPulse = { value: 1 };
 
-  /* ------------------------------------------------------------------ nucleus: a white planet that is also an eye, with the marks of the label's logo */
-  const nucleus = new T.Group(); scene.add(nucleus);
+  /* ------------------------------------------------------------------ nucleus: a planet of fire that is also an eye */
+  const nucleus = new T.Group(), PR = .6; scene.add(nucleus);
   const nucMat = new T.ShaderMaterial({
-    uniforms: { uTime, uPupil: { value: .2 }, uEye: { value: 0 }, uHeat: { value: 1 }, uA: { value: lin("#7d0d0c") }, uB: { value: lin("#ffb38c") }, uRim: { value: lin("#ff4a33") }, uKey: { value: V(-.5, .7, .6).normalize() } },
-    vertexShader: `varying vec3 vL,vN,vW;
-      void main(){vL=position;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: `uniform float uTime,uPupil,uEye,uHeat;uniform vec3 uA,uB,uRim,uKey;varying vec3 vL,vN,vW;${NOISE}
-      const float IR=.5;
-      /* a crater of the logo: place on the disc, size. below 0 inside */
-      float mark(vec2 p,vec2 c,float r){return length(p-c)-r;}
+    uniforms: { uTime, uPupil: { value: .2 }, uEye: { value: 0 }, uHeat: { value: 1 } },
+    vertexShader: `varying vec3 vL,vN,vW;void main(){vL=position;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader: `uniform float uTime,uPupil,uEye,uHeat;varying vec3 vL,vN,vW;${NOISE}
+      float vein(vec3 p){return 1.-abs(2.*fbm(p)-.94);}
       void main(){
-        vec3 N=normalize(vN),E=normalize(cameraPosition-vW),d=normalize(vL);
-        float a=acos(clamp(d.z,-1.,1.)),fr=pow(1.-max(dot(N,E),0.),3.);
-        float wrap=max((dot(N,uKey)+.5)/1.5,0.),far=smoothstep(.7,2.1,a);
-        vec3 ball=mix(vec3(.92,.875,.83),vec3(.78,.55,.48),far*.7)*(.94+.1*fbm(vL*3.));
-        /* three moons in a line above the pupil, a big crater, two small ones */
-        float m=min(min(mark(d.xy,vec2(0.,.545),.062),mark(d.xy,vec2(0.,.71),.05)),mark(d.xy,vec2(0.,.85),.036));
-        m=min(m,max(mark(d.xy,vec2(.47,.62),.2),dot(d.xy-vec2(.47,.62),vec2(.52,.85))-.055)); m=min(m,mark(d.xy,vec2(.6,-.42),.085)); m=min(m,max(mark(d.xy,vec2(-.34,-.68),.135),-dot(d.xy-vec2(-.34,-.68),vec2(-.6,.8))-.075));
-        float w=fwidth(m)+.004,pit=smoothstep(w,-w,m)*step(0.,d.z);
-        ball*=(.045+1.02*wrap*wrap)*(.3+.7*uEye); ball+=uRim*fr*.42*uHeat; ball*=1.-.4*smoothstep(.12,.0,a-IR);
-        ball=mix(ball,vec3(.012,.008,.009),pit); ball+=vec3(.5,.45,.4)*smoothstep(.022,.0,abs(m-.004))*(1.-pit)*.12*step(0.,d.z)*wrap;
-        vec2 q=normalize(d.xy+1e-5);
-        float fib=fbm(vec3(q*7.,a*3.-uTime*.04)),fine=vn(vec3(q*34.,a*4.));
-        float rr=clamp((a-uPupil)/(IR-uPupil),0.,1.);
-        vec3 iris=mix(uB*1.05,uA*1.35,smoothstep(0.,.66,rr+(fib-.5)*.6));
-        iris*=.45+1.15*fib+.5*fine; iris*=smoothstep(1.02,.8,rr);
-        iris*=smoothstep(uPupil-.015,uPupil+.035,a);
-        vec3 H=normalize(uKey+E);
-        float sp=pow(max(dot(normalize(vN),H),0.),420.)*2.4+pow(max(dot(normalize(vN),H),0.),26.)*.04;
-        iris=iris*uEye+vec3(sp);
-        vec3 c=mix(ball+vec3(sp)*(1.-pit),iris,smoothstep(IR+.02,IR-.02,a));
-        gl_FragColor=vec4(c,1.);}`
+        vec3 N=normalize(vN),E=normalize(cameraPosition-vW),d=normalize(vL);float k=max(dot(N,E),0.),r=length(d.xy),t=uTime;vec2 q=d.xy/max(r,1e-4);
+        /* burning clouds: long strands that bend around the socket, bright above and below it, dark at the sides */
+        float sock=length(d.xy/vec2(.86,.55));if(d.z<0.)sock=2.;
+        vec3 w=vec3(fbm(d*2.6+vec3(0,t*.02,0)),fbm(d*2.6+5.2),fbm(d*2.6+9.1))-.47;vec3 c=vec3(d.x*1.7,d.y*5.2+1.1*d.x*d.x*sign(d.y),d.z*1.7)+w*2.6;
+        float v1=pow(clamp(vein(c+vec3(t*.015,0,0)),0.,1.),9.),v2=pow(clamp(vein(c*2.7+3.),0.,1.),7.),cl=fbm(c*.8+7.);
+        float up=smoothstep(.98,1.22,sock),lift=mix(.42,1.,smoothstep(-.2,.75,d.y))*mix(.5,1.,smoothstep(.95,.35,abs(d.x)));
+        float heat=(v1*1.15+v2*.5*cl+.10*cl)*up*lift;
+        vec3 col=vec3(.012,.0008,.0004)+vec3(.13,.0062,.0022)*cl*cl*up*lift+mix(vec3(.42,.018,.004),vec3(1.25,.155,.035),smoothstep(.30,1.15,heat))*heat;
+        /* the iris: flames that run out from the pupil */
+        if(d.z>0.){float pu=uPupil*.86,wob=(fbm(vec3(q*3.,r*3.-t*.12))-.47)*.55;vec2 qq=vec2(q.x*cos(wob)-q.y*sin(wob),q.x*sin(wob)+q.y*cos(wob));
+          float f1=vn(vec3(qq*9.,r*2.2-t*.10)),f2=vn(vec3(qq*27.,r*3.4-t*.16+4.)),f3=vn(vec3(qq*66.,r*5.-t*.1+8.));
+          float tip=.40+.17*f1+.16*f2+.09*f3+.08*q.x*q.x,x=(r-pu)/max(tip-pu,.02),fil=pow(1.-abs(2.*f1-1.),2.)*.35+pow(1.-abs(2.*f2-1.),3.)*.85+pow(1.-abs(2.*f3-1.),3.)*.75;
+          float body=smoothstep(-.05,.30,x)*smoothstep(1.12,.45,x),core=smoothstep(.02,.26,x)*smoothstep(.72,.22,x);
+          vec3 fire=mix(vec3(.42,.006,.0006),vec3(1.0,.034,.002),smoothstep(1.,.4,x));fire=mix(fire,vec3(1.7,.19,.014),core*smoothstep(.7,1.5,fil));
+          col=mix(col,vec3(.018,.002,.001),smoothstep(1.02,.82,sock)*.9);col+=fire*(body*fil*1.12+core*.13)*uEye;col*=mix(1.,smoothstep(pu-.05,pu+.05,r+.05*(f2-.5)),step(r,.6));}
+        /* the lit edge */
+        float rim=pow(1.-k,3.2),thin=smoothstep(.30,.03,k);col+=vec3(.95,.045,.009)*rim*1.05*uHeat+vec3(2.,.36,.11)*thin*thin*1.15*uHeat*(.62+.38*abs(N.y));
+        gl_FragColor=vec4(col*(.25+.75*uEye),1.);}`
   });
-  {
-    const g = new T.SphereGeometry(1, 96, 64), ball = new T.Mesh(g, nucMat); ball.scale.setScalar(.76); ball.castShadow = true; nucleus.add(ball);
-  }
+  const airs = [], air = (size, edge, k) => { const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uS: { value: size }, uEdge: { value: edge }, uK: { value: k }, uOn: { value: 1 } },
+    vertexShader: `uniform float uS;varying vec2 vU;void main(){vU=position.xy;float z=length(modelMatrix[0].xyz);vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.);c.xy+=position.xy*uS*z;gl_Position=projectionMatrix*c;}`,
+    fragmentShader: `uniform float uEdge,uK,uOn;varying vec2 vU;void main(){float r=length(vU);if(r>1.)discard;float d=max(r-uEdge,0.)/(1.-uEdge);gl_FragColor=vec4(vec3(.85,.050,.012)*(exp(-d*13.)*.8+exp(-d*4.5)*.28)*smoothstep(1.,.45,r)*step(uEdge*.96,r)*uK*uOn,1.);}` })); m.frustumCulled = false; m.renderOrder = 1; airs.push(m); return m; };
+  nucleus.add(air(PR * 1.9, .525, .62));
+  { const ball = new T.Mesh(new T.SphereGeometry(1, 128, 96), nucMat); ball.scale.setScalar(PR); ball.castShadow = true; nucleus.add(ball); }
 
   /* coma: the glow around the head */
   const coma = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
@@ -136,9 +132,10 @@ const start = () => {
 
   /* ------------------------------------------------------------------ metal: logo strokes and the two orbits */
   const metal = new T.MeshPhysicalMaterial({ color: lin("#efe7e0"), metalness: 1, roughness: .24, envMapIntensity: 1.5, clearcoat: .4, clearcoatRoughness: .3 });
-  const nodeMat = new T.ShaderMaterial({ uniforms: { uIn: { value: lin("#070506") }, uOut: { value: lin("#efe7e0") } },
+  const nodeMat = new T.ShaderMaterial({ uniforms: { uIn: { value: lin("#050202") }, uOut: { value: V(2.3, .46, .15) }, uSolid: { value: 0 } },
     vertexShader: `varying vec3 vN,vW;void main(){vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: `uniform vec3 uIn,uOut;varying vec3 vN,vW;void main(){vec3 N=normalize(vN),E=normalize(cameraPosition-vW);float k=dot(N,E),w=fwidth(k)+.02;gl_FragColor=vec4(mix(uOut*(.7+.3*N.y),uIn+pow(max(dot(N,normalize(vec3(-.5,.7,.6)+E)),0.),90.)*.5,smoothstep(.6-w,.6+w,k)),1.);}` });
+    fragmentShader: `uniform vec3 uIn,uOut;uniform float uSolid;varying vec3 vN,vW;void main(){vec3 N=normalize(vN),E=normalize(cameraPosition-vW);float k=dot(N,E),w=fwidth(k)+.03;
+      vec3 moon=mix(uOut,uIn,smoothstep(.33-w,.33+w,k))+uOut*vec3(.10,.03,.02)*pow(1.-k,2.)*step(.33,k),ball=uIn*(.35+.9*max(dot(N,normalize(vec3(-.5,.7,.6))),0.))+pow(max(dot(N,normalize(vec3(-.5,.7,.6)+E)),0.),70.)*.5;gl_FragColor=vec4(mix(moon,ball,uSolid),1.);}` });
   const U = .01, shards = [];
   {
     const loader = new T.SVGLoader();
@@ -160,36 +157,50 @@ const start = () => {
       scene.add(m); shards.push(m);
     });
   }
-  const orbits = new T.Group(), rings = []; scene.add(orbits);
+  const orbits = new T.Group(), rings = [], R = 1.95; scene.add(orbits);
   {
-    const R = 1.95, N = 160;
+    const N = 160;
     const band = (lo, hi, depth) => { const wid = a => lo + hi * Math.pow(Math.sin(a), 2);
     const shape = new T.Shape(), hole = new T.Path();
     for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, r = R + wid(a); i ? shape.lineTo(Math.cos(a) * r, Math.sin(a) * r) : shape.moveTo(r, 0); }
     for (let i = 0; i <= N; i++) { const a = -i / N * Math.PI * 2, r = R - wid(a); i ? hole.lineTo(Math.cos(a) * r, Math.sin(a) * r) : hole.moveTo(r, 0); }
     shape.holes.push(hole);
     const g = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: depth * .36, bevelSize: lo * .5, bevelOffset: -lo * .5, bevelSegments: 2, curveSegments: 1 }); g.translate(0, 0, -depth / 2); return g; };
-    /* the wide rings: flat and grooved like the rings of a planet, and as wide as in the logo */
-    const LO = .105, HI = .3, thin = band(.012, .024, .03), SIZE = .19, ng = new T.SphereGeometry(SIZE, 40, 28);
-    const plate = seed => { const K = 44, M = 280, W = K + 1, pos = new Float32Array(W * M * 3), col = new Float32Array(W * M * 3), idx = [], A = lin("#f3ebe4"), B = lin("#c9a08e"), q = A.clone();
-      for (let i = 0; i < W; i++) { const u = i / K * 2 - 1, edge = Math.min(1, (1 - Math.abs(u)) * 8), z = .02 * edge + Math.sin(u * 19 + seed) * .0035 * edge, k = .62 + .38 * (.5 + .5 * Math.sin(u * 7.5 + seed)) - .1 * rnd(Math.floor(i / 5) * 7 + seed); q.copy(A).lerp(B, 1 - k).multiplyScalar(.8 + .25 * k);
-        for (let j = 0; j < M; j++) { const a = j / M * Math.PI * 2, r = R + (LO + HI * Math.pow(Math.sin(a), 2)) * u, o = (j * W + i) * 3; pos.set([Math.cos(a) * r, Math.sin(a) * r, z], o); col.set([q.r, q.g, q.b], o); if (i < K) { const t = ((j + 1) % M) * W + i, p = j * W + i; idx.push(p, p + 1, t + 1, p, t + 1, t); } } }
-      const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setAttribute("color", new T.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+    /* rings of dust: flat like the rings of a planet, thin where they pass the eye and wide at the ends */
+    const thin = band(.012, .024, .03), ng = new T.SphereGeometry(.108, 48, 32), R0 = 1.47, R1 = 1.93, RM = 2.07, OFF = .35;
+    const flat = (() => { const M = 420, r0 = R0 - .27, r1 = R1 + .27, pos = new Float32Array(M * 6), idx = []; for (let j = 0; j < M; j++) { const a = j / M * Math.PI * 2, t = (j + 1) % M; pos.set([Math.cos(a) * r0, Math.sin(a) * r0, 0, Math.cos(a) * r1, Math.sin(a) * r1, 0], j * 6); idx.push(j * 2, j * 2 + 1, t * 2 + 1, j * 2, t * 2 + 1, t * 2); } const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setIndex(idx); g.boundingSphere = null; return g; })();
+    /* rocks: lumps of very different sizes that travel with the ring */
+    const rocks = seed => { const base = [new T.IcosahedronGeometry(1, 0), new T.IcosahedronGeometry(1, lite ? 1 : 3)], P3 = [], n3 = [], v = V(), n = lite ? 150 : 330; for (let i = 0; i < n; i++) { const big = i < 9, mid = i < 46, src = base[mid ? 1 : 0].attributes.position, size = big ? .034 + rnd(i + seed) * .034 : mid ? .010 + rnd(i + seed) * .013 : .0028 + rnd(i + seed) * .005, a = rnd(i * 3 + seed + 7) * 6.283, u = .1 + .8 * rnd(i * 5 + seed + 3), rr = lerp(R0, R1, u), cx = Math.cos(a) * rr, cy = Math.sin(a) * rr, cz = (rnd(i * 7 + seed) - .5) * .05, sx = .8 + rnd(i * 11 + seed) * .5, sy = .8 + rnd(i * 13 + seed) * .4;
+        for (let q = 0; q < src.count; q++) { v.fromBufferAttribute(src, q).normalize(); const b = 1 + (mid ? .30 * Math.sin(v.x * 3.1 + i) * Math.sin(v.y * 3.7 + i * 2) + .13 * Math.sin(v.z * 8 + i * 3 + v.x * 6) : 0); P3.push(cx + v.x * size * sx * b, cy + v.y * size * sy * b, cz + v.z * size * b); n3.push(v.x, v.y, v.z); } }
+      const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(P3), 3)); g.computeVertexNormals(); return g; };
+    const BEHIND = `bool behind(vec3 at){vec3 d=normalize(at-cameraPosition);float b=dot(-cameraPosition,d),c=dot(cameraPosition,cameraPosition)-uBall*uBall;return b*b-c>0.;}`;
+    const inks = { uTime, uDim: { value: 1 }, uBall: { value: PR }, uMoon: { value: [0, 1, 2, 3].map(() => V()) }, uMoonR: { value: .108 }, uStone: { value: V(.27, .047, .025) }, uDeep: { value: V(.050, .0034, .0018) }, uGlow: { value: V(.64, .031, .011) }, uHot: { value: V(1.7, .275, .105) }, uBody: { value: .7 } };
     [-1, 1].forEach((sg, i) => {
-      /* where the two rings cross, seen from the camera, both open up: the four dark diamonds of the logo */
-      const mat = new T.MeshPhysicalMaterial({ color: lin("#ffffff"), vertexColors: true, metalness: .55, roughness: .27, envMapIntensity: 1.7, clearcoat: .6, clearcoatRoughness: .25, emissive: lin("#efe0d6"), emissiveIntensity: .16, side: T.DoubleSide, transparent: true, alphaTest: .03 }), other = { value: new T.Matrix4() }, moons = { value: [0, 1, 2, 3].map(() => V()) }, size = { value: SIZE };
-      mat.onBeforeCompile = p => { p.uniforms.uOther = other; p.uniforms.uMoon = moons; p.uniforms.uSize = size;
-        p.vertexShader = p.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vAt;varying vec2 vMe;").replace("#include <project_vertex>", "#include <project_vertex>\nvAt=(modelMatrix*vec4(transformed,1.)).xyz;vMe=position.xy;");
-        p.fragmentShader = p.fragmentShader.replace("#include <common>", `#include <common>
-          uniform mat4 uOther;uniform vec3 uMoon[4];uniform float uSize;varying vec3 vAt;varying vec2 vMe;
-          float inBand(vec2 p){float r=length(p),s=p.y/max(r,1e-4);return abs(r-${R})/(${LO}+${HI}*s*s);}`).replace("#include <color_fragment>", `#include <color_fragment>
-          vec3 o=(uOther*vec4(cameraPosition,1.)).xyz,dd=(uOther*vec4(vAt,1.)).xyz-o;float hitT=-o.z/(abs(dd.z)<1e-5?1e-5:dd.z);
-          if(hitT>0.){float k=inBand(o.xy+dd.xy*hitT),w=fwidth(k)*.9+.004;diffuseColor.a*=smoothstep(1.-w,1.+w,k);}
-          vec3 way=normalize(vAt-cameraPosition);for(int i=0;i<4;i++){float g=length(cross(way,uMoon[i]-cameraPosition)),w=fwidth(g)+.002;diffuseColor.a*=smoothstep(uSize-w,uSize+w,g);}
-          float me=inBand(vMe)*sign(length(vMe)-${R}),gw=fwidth(me)+.004;diffuseColor.a*=1.-.92*smoothstep(.035+gw,.035-gw,abs(me-.42));`); };
-      const tilt = new T.Group(), spin = new T.Group(), m = new T.Mesh(plate(i * 40 + 3), mat), l = new T.Mesh(thin, metal); m.castShadow = l.castShadow = true; m.renderOrder = 1; spin.add(m, l);
-      const nodes = [0, Math.PI].map(a => { const n = new T.Mesh(ng, nodeMat); n.castShadow = true; n.userData.a = a; n.renderOrder = 2; spin.add(n); return n; });
-      tilt.add(spin); orbits.add(tilt); rings.push({ tilt, spin, nodes, sg, R, wide: m, thin: l, other, moons, size });
+      const uniforms = { ...inks, uSeed: { value: i * 17.3 + 2 }, uFront: { value: i } };
+      const dust = new T.ShaderMaterial({ transparent: true, premultipliedAlpha: true, depthWrite: false, side: T.DoubleSide, uniforms,
+        vertexShader: `varying vec2 vP;varying vec3 vW;void main(){vP=position.xy;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+        fragmentShader: `uniform vec3 uMoon[4];uniform float uMoonR;uniform float uTime,uDim,uBall,uSeed,uFront,uBody;uniform vec3 uDeep,uGlow,uHot;varying vec2 vP;varying vec3 vW;${NOISE}${BEHIND}
+          void main(){
+            if(uFront<.5&&behind(vW))discard;vec3 way=normalize(vW-cameraPosition);float clear=1.;for(int i=0;i<4;i++){float g=length(cross(way,uMoon[i]-cameraPosition));clear*=smoothstep(uMoonR*.97,uMoonR*1.03,g);}
+            float r=length(vP),u=(r-${R0})/${(R1 - R0).toFixed(3)},w=fwidth(u)+1e-4;vec2 q=vP/r;float drift=uTime*.03;vec2 g=vec2(q.x*cos(drift)-q.y*sin(drift),q.x*sin(drift)+q.y*cos(drift));
+            float bend=(vn(vec3(g*2.1,uSeed))-.5)*.05,x=u+bend*u*(1.-u)*4.;
+            float a=vn(vec3(x*7.,g*.9+uSeed)),b=vn(vec3(x*24.+9.,g*.55+uSeed)),c=vn(vec3(x*49.+5.,g*.7+uSeed)),e2=vn(vec3(x*118.+2.,g*.9+uSeed));
+            float lines=(mix(.26,smoothstep(.46,.92,b),smoothstep(.075,.03,w))*.85+mix(.24,smoothstep(.50,.92,c),smoothstep(.040,.016,w))*1.05+mix(.18,smoothstep(.58,.95,e2),smoothstep(.014,.005,w))*.9)*(.45+1.1*a*a),grain=vn(vec3(vP*90.,uSeed));
+            float inside=smoothstep(-w,w,u)*smoothstep(1.+w,1.-w,u),near=smoothstep(.15,-.85,q.y),far=smoothstep(.10,.92,q.y),ends=pow(abs(q.x),1.4);
+            float lit=.34+.66*ends+near*uFront*.95;float fade=1.-far*mix(.93,.80,uFront);fade*=1.-(1.-uFront)*near*.72;
+            float side=.55+.45*vn(vec3(g*1.6,uSeed+30.));
+            float outer=exp(-pow((u-.985)/max(.022,w*1.1),2.)),inner=exp(-pow((u-.02)/max(.030,w*1.1),2.)),halo=(exp(-max(u-1.,0.)*13.)*.75+exp(-max(u-1.,0.)*4.2)*.35)*step(1.,u)*smoothstep(1.56,1.1,u)+(exp(-max(-u,0.)*13.)*.6+exp(-max(-u,0.)*5.)*.3)*step(u,0.)*smoothstep(-.56,-.1,u);
+            vec3 col=(uDeep*(.55+.5*a)+uGlow*lines*(.42+.42*grain)*lit*side+mix(uGlow,uHot,.6)*lines*lines*.44*lit*(.35+.65*side)+mix(uGlow,uHot,.35)*near*uFront*(.03+lines*.78))*inside;
+            col+=(uHot*.56*outer*side+mix(uGlow,uHot,.22)*.55*inner)*(.35+.75*lit)*max(inside,.4)+uGlow*halo*.34*lit*lit;
+            float al=inside*uBody*(.65+.35*lines);fade*=clear;gl_FragColor=vec4(col*fade*uDim,al*fade);}` });
+      const stone = new T.ShaderMaterial({ uniforms,
+        vertexShader: `varying vec3 vN,vW;varying vec2 vP;void main(){vP=position.xy;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+        fragmentShader: `uniform float uDim,uBall,uFront;uniform vec3 uDeep,uGlow,uHot,uStone;varying vec3 vN,vW;varying vec2 vP;${NOISE}${BEHIND}
+          void main(){if(uFront<.5&&behind(vW))discard;vec3 N=normalize(vN),E=normalize(cameraPosition-vW);float far=smoothstep(.10,.92,normalize(vP).y),key=max(dot(N,normalize(vec3(-.35,.85,.45))),0.),bk=max(dot(N,normalize(-vW)),0.),rim=pow(1.-max(dot(N,E),0.),2.5),p=.55+.9*vn(vP.xyx*130.);
+            vec3 c=(uDeep*.5+uStone*key*.8+uGlow*bk*.30)*p+uHot*rim*.16;gl_FragColor=vec4(c*uDim*(1.-far*.8),1.);}` });
+      const tilt = new T.Group(), spin = new T.Group(), m = new T.Group(), sheet = new T.Mesh(flat, dust), lumps = new T.Mesh(rocks(i * 400 + 11), stone), l = new T.Mesh(thin, metal); l.castShadow = true; sheet.renderOrder = 2; sheet.frustumCulled = false; m.add(sheet, lumps); spin.add(m, l);
+      const nodes = [0, Math.PI].map(a => { const n = new T.Mesh(ng, nodeMat); n.castShadow = true; n.userData.a = a; n.add(air(.27, .4, .5)); spin.add(n); return n; });
+      tilt.add(spin); orbits.add(tilt); rings.push({ tilt, spin, nodes, sg, R: RM, off: OFF, wide: m, lumps, thin: l, inks });
     });
   }
 
@@ -214,10 +225,10 @@ const start = () => {
         vec4 mv=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
         float z=-mv.z;
         gl_PointSize=clamp(uPx*(ion?.022:.034)*(.5+1.4*aS.y)*(1.+k*1.5)/max(z,.1),1.,uPx*.012);
-        vec3 hot=vec3(1.,.78,.62),em=vec3(.86,.13,.08),dust=vec3(.42,.06,.09);
-        vC=ion?mix(vec3(1.,.9,.84),vec3(.62,.5,.5),smoothstep(0.,60.,s)):mix(mix(hot,em,smoothstep(0.,7.,s)),dust,smoothstep(12.,90.,s));
+        vec3 hot=vec3(1.,.34,.14),em=vec3(.86,.13,.08),dust=vec3(.42,.06,.09);
+        vC=ion?mix(vec3(.95,.20,.07),vec3(.62,.36,.30),smoothstep(4.,60.,s)):mix(mix(hot,em,smoothstep(0.,7.,s)),dust,smoothstep(12.,90.,s));
         vC+=hot*k*1.4;
-        vA=uDim*(ion?.55:.42)*smoothstep(0.,.02,t)*(1.-smoothstep(.62,1.,t))*smoothstep(.8,5.,z)*(1.-smoothstep(90.,190.,z)*.6);
+        vA=uDim*(ion?.55:.42)*smoothstep(.4,5.5,s)*smoothstep(0.,.02,t)*(1.-smoothstep(.62,1.,t))*smoothstep(.8,5.,z)*(1.-smoothstep(90.,190.,z)*.6);
       }`,
     fragmentShader: `varying vec3 vC;varying float vA;void main(){vec2 q=gl_PointCoord-.5;float d=dot(q,q);if(d>.25)discard;gl_FragColor=vec4(vC*vA*exp(-d*11.),1.);}`
   }));
@@ -413,9 +424,8 @@ const start = () => {
     wall.visible = !space; sun.intensity = space ? .0001 : 2.4; sun.castShadow = !space;
     deck.visible = paper; nucleus.visible = !paper; crew.visible = space;
     metal.color.set(paper ? "#171011" : "#efe7e0"); metal.roughness = paper ? .3 : .24; metal.metalness = w === 2 ? .15 : 1; metal.envMapIntensity = paper ? 1.15 : w === 2 ? .7 : 1.5;
-    nodeMat.uniforms.uIn.value.copy(lin(paper ? C.ember : "#070506")); nodeMat.uniforms.uOut.value.copy(lin(paper ? C.ember : "#efe7e0")); rings.forEach(r => { r.wide.visible = !paper; r.thin.visible = paper; r.nodes.forEach(n => n.scale.setScalar(paper ? .62 : 1)); });
-    const n = nucMat.uniforms;
-    n.uA.value.set(w === 2 ? "#6e5148" : "#7d0d0c"); n.uB.value.set(w === 2 ? "#fff3e8" : "#ffb38c"); n.uRim.value.set(w === 2 ? "#3a0505" : "#ff4a33");
+    nodeMat.uniforms.uSolid.value = paper ? 1 : 0; nodeMat.uniforms.uIn.value.copy(lin(paper ? C.ember : w === 2 ? "#120304" : "#050202")); nodeMat.uniforms.uOut.value.set(...(w === 2 ? [.86, .76, .69] : [2.3, .46, .15])); airs.forEach(m => { m.visible = space; }); rings.forEach(r => { r.wide.visible = !paper; r.thin.visible = paper; r.nodes.forEach(n => n.scale.setScalar(paper ? .87 : 1)); });
+    { const k = rings[0].inks, red = w === 2; k.uDeep.value.set(...(red ? [.045, .004, .004] : [.050, .0034, .0018])); k.uGlow.value.set(...(red ? [.62, .47, .40] : [.64, .031, .011])); k.uHot.value.set(...(red ? [.98, .86, .78] : [1.7, .275, .105])); k.uBody.value = red ? .9 : .7; k.uStone.value.set(...(red ? [.22, .15, .13] : [.27, .047, .025])); }
     bloom.enabled = space; grade.uniforms.uSpace.value = space ? 1 : 0;
   }
 
@@ -577,7 +587,7 @@ const start = () => {
       dummy.position.set(0, 0, 0); dummy.up.set(0, 1, 0); dummy.lookAt(gazeT); eyeQ.slerp(dummy.quaternion, 1 - Math.exp(-dt * 9)); nucleus.quaternion.copy(eyeQ);
       nucleus.scale.setScalar(Math.max(.001, heroish) * (1 + (1 - P.pulse) * .1 * Math.sin(P.pulse * 20)));
       nucMat.uniforms.uPupil.value = S.pupil + .03 * Math.sin(time * 1.3) + (1 - P.pulse) * .2; nucMat.uniforms.uEye.value = world === 2 ? heroish : I.eye; nucMat.uniforms.uHeat.value = world === 2 ? .8 : I.eye;
-      const back = a1.copy(camP).normalize().multiplyScalar(-.4); coma.position.copy(back); coma.quaternion.copy(camera.quaternion); coma.scale.setScalar(7.5 * S.coma); coma.material.uniforms.uK.value = I.eye * lerp(1, 1.5, clamp((S.coma - 1) / 4)) * lerp(.55, 1, smooth(4, 13, S.path ? 20 : S.r));
+      const back = a1.copy(camP).normalize().multiplyScalar(-.4); coma.position.copy(back); coma.quaternion.copy(camera.quaternion); coma.scale.setScalar(7.5 * S.coma); coma.material.uniforms.uK.value = (world === 0 && !S.path && !S.crew ? lerp(.07, .5, smooth(.02, .3, S.orbit)) : S.path ? 1 : .5) * I.eye * lerp(1, 1.5, clamp((S.coma - 1) / 4)) * lerp(.55, 1, smooth(4, 13, S.path ? 20 : S.r));
     }
 
     /* the orbits */
@@ -585,15 +595,17 @@ const start = () => {
     orbits.position.set(0, 0, 0); let ringScale = Math.max(.001, ringIn);
     if (world === 1) { orbits.position.set(F.deck.x + (tall ? 0 : .7), F.deck.y, .1); ringScale = paperIn * (tall ? 1.66 : 1.86) * (S.paper > 1 ? 1 + (S.paper - 1) * 2.4 : 1); }
     if (world === 0 && S.crew > 0) ringScale *= 1 - .22 * Math.min(S.crew, 1);
-    const back = world === 0 && !S.path && !S.crew ? smooth(.02, .24, S.orbit) : 0; ringScale *= 1 - .16 * back;
-    orbits.scale.setScalar(ringScale); rings.forEach(r => { r.wide.material.color.setScalar(1 - .74 * back); r.wide.material.emissiveIntensity = .16 * (1 - back); r.wide.material.envMapIntensity = 1.7 * (1 - .6 * back); });
+    const back = world === 0 && !S.path && !S.crew ? smooth(.02, .24, S.orbit) : 0; ringScale *= 1 - .12 * back;
+    if (world !== 1) { ringScale *= 1.12; nucleus.scale.multiplyScalar(1.12); }
+    orbits.scale.setScalar(ringScale); { const k = rings[0].inks; k.uDim.value = 1 - .45 * back; k.uBall.value = PR * nucleus.scale.x; }
+    /* in the logo the mark faces the viewer, although it stands to the left of the picture */
+    const still = world === 2 ? 1 : world === 0 && !S.path && !S.crew ? 1 - smooth(0, .12, S.orbit) : 0, f = world === 2 ? F.fin : F.hero; dummy.position.set(0, 0, 0); dummy.up.set(0, 1, 0); dummy.lookAt(f.cx * still, f.cy * still, f.r); orbits.quaternion.copy(dummy.quaternion); orbits.updateMatrixWorld(true); { const k = rings[0].inks; k.uMoonR.value = .108 * ringScale; rings.flatMap(q => q.nodes).forEach((n, i) => n.getWorldPosition(k.uMoon.value[i])); }
     rings.forEach((r, i) => {
       const wild = (1 - ringIn) * 7 + S.orbit * (4 + i) + (world === 1 ? time * .22 + i * .8 : 0) + (world === 0 && (S.path || S.crew) ? time * .25 : 0);
-      r.tilt.rotation.set(0, 0, r.sg * .577 + wild * .25 * r.sg); r.spin.rotation.set(-1.03 + wild * r.sg, wild * .3, 0);
+      r.tilt.rotation.set(0, 0, r.sg * (world === 1 ? .577 : .515) + wild * .25 * r.sg); r.spin.rotation.set((world === 1 ? -1.03 : -1.345) + wild * r.sg, wild * .3, 0); r.lumps.rotation.z = time * .03 * r.sg;
       const live = Math.sin(time * .5 + i) * .1 + (world === 2 ? 0 : time * .25 * Math.min(1, S.orbit * 2 + (world === 1 ? 1 : 0)));
-      r.nodes.forEach(n => { const a = n.userData.a + live * r.sg; n.position.set(Math.cos(a) * r.R, Math.sin(a) * r.R, 0); });
+      r.nodes.forEach(n => { const a = n.userData.a + (world === 1 ? live : live * .35 + r.off) * r.sg, q = world === 1 ? R : r.R; n.position.set(Math.cos(a) * q, Math.sin(a) * q, 0); });
     });
-    orbits.updateMatrixWorld(true); rings.forEach((r, i) => r.other.value.copy(rings[1 - i].wide.matrixWorld).invert()); { const at = rings.flatMap(r => r.nodes); rings.forEach(r => { at.forEach((n, i) => n.getWorldPosition(r.moons.value[i])); r.size.value = .19 * ringScale; }); }
 
     /* the logotype strokes: springs + scatter */
     const near = !tall && !S.path && (world === 2 || S.scatter < .35) && P.on;

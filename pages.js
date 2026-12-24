@@ -1,7 +1,30 @@
-/* Inner pages: the release finder, the photo viewer and the booking form. No animation library here, so they open at once. */
+/* Inner pages: the large picture beside a list, the release finder, the photo viewer and the forms. No animation library here, so they open at once. */
 (() => {
   "use strict";
   const $ = (s, c = document) => c.querySelector(s), $$ = (s, c = document) => [...c.querySelectorAll(s)];
+
+  /* the large picture follows the line under the pointer, the keyboard, or the chosen artist */
+  const box = $(".stage-pic"), wide = matchMedia("(min-width:901px)"); let now = "";
+  const picture = url => {
+    if (!box || url === now) return; now = url || "";
+    const drop = keep => $$("img", box).forEach(i => i !== keep && i.remove());
+    if (!url) { drop(); box.classList.remove("on"); return; }
+    const i = new Image(); i.alt = ""; i.src = url;
+    i.decode().catch(() => {}).then(() => { if (now !== url) return; box.append(i); box.classList.add("on"); setTimeout(() => { if (now === url) drop(i); }, 260); });
+  };
+  const index = $(".index .list"), text = $(".stage-text");
+  if (box) { const first = $("img", box); now = first ? first.getAttribute("src") : ""; box.classList.toggle("on", !!first); }
+  if (box && index && !$(".letter", index)) {
+    const look = e => { const a = e.target.closest("a[data-big],.line,.row"); if (!a || !wide.matches) return; picture(a.dataset.big); if (text && $(".gist", text)) { $(".a", text).textContent = a.dataset.about || $(".a", a).textContent; $(".gist", text).textContent = ($(".gist", a) || {}).textContent || ""; } };
+    index.addEventListener("pointerover", look); index.addEventListener("focusin", look);
+  }
+  /* the picture that was clicked grows into the page it opens */
+  document.addEventListener("click", e => {
+    const a = e.target.closest(".line,.row,.hot-cover"); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const from = wide.matches && box && index && index.contains(a) && a.dataset.big ? box : $("img", a); if (!from) return;
+    $$(".face").forEach(f => f.style.viewTransitionName = "none"); from.style.viewTransitionName = "picture";
+  });
+  addEventListener("pageshow", e => { if (e.persisted) $$("[style*=view-transition-name]").forEach(x => x.style.viewTransitionName = ""); });
 
   /* release finder */
   const list = $(".releases .rows"), field = $("#q"), who = $("#who");
@@ -43,7 +66,9 @@
   /* booking and contact */
   const form = $(".letter");
   if (form) {
-    const err = $(".err", form), send = $("[type=submit]", form);
+    const err = $(".err", form), send = $("[type=submit]", form), pick = form.elements.artist;
+    if (pick) { const chosen = () => { const o = pick.selectedOptions[0], side = $(".stage"); picture(o.dataset.big); side.classList.toggle("set", !!o.value); $(".who", side).textContent = o.value; $(".a", side).textContent = o.dataset.about || ""; }; pick.addEventListener("change", chosen); chosen(); addEventListener("pageshow", chosen); }
+    const day = form.elements.date; if (day) { const set = () => day.parentNode.classList.toggle("empty", !day.value); day.addEventListener("input", set); day.addEventListener("change", set); addEventListener("pageshow", set); set(); }
     const kind = () => { const k = form.elements.kind.value; $$("[data-for]", form).forEach(x => x.hidden = x.dataset.for !== k); };
     form.addEventListener("change", kind); kind();
     form.addEventListener("submit", async e => {
