@@ -16,7 +16,6 @@
   --text:"Saira",system-ui,sans-serif;
   --out:cubic-bezier(.23,1,.32,1);
 }
-[data-world=paper]{--fg:var(--ink);--soft:#4c4342;--line:rgba(18,13,14,.32);--plate:rgba(233,226,218,.6)}
 [data-world=ember]{--fg:var(--bone);--soft:#f3d9d2;--line:rgba(233,226,218,.5);--plate:rgba(120,14,14,.35)}
 
 *{box-sizing:border-box;margin:0;padding:0}
@@ -54,7 +53,6 @@ ul{list-style:none}
 .bar{display:flex;align-items:center;gap:28px;padding:16px var(--edge);color:var(--fg)}
 .bar-logo{margin-right:auto}
 .bar-logo img{width:auto;height:54px}
-[data-world=paper] .bar-logo img{filter:invert(1)}
 .links{display:flex;gap:24px;font-size:15px;font-weight:500}
 .links a{padding:10px 0}
 .menu{display:none}
@@ -105,7 +103,7 @@ ul{list-style:none}
 .live main{position:absolute;inset:0;pointer-events:none}
 .live .panel{position:absolute;inset:0;padding:0 var(--edge);visibility:hidden}
 .live .panel a{pointer-events:auto}
-.live [data-world=space],.live .stage[data-world=space]{text-shadow:0 0 30px rgba(5,4,7,.7)}
+.live [data-world=space],.live .stage:is([data-world=space],[data-world=deep]){text-shadow:0 0 30px rgba(5,4,7,.7)}
 .live .btn{text-shadow:none}
 .live .bar{position:absolute;z-index:3;inset:0 0 auto}
 .live .bar-logo{visibility:hidden}

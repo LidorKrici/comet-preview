@@ -1,7 +1,7 @@
 import { $, $$, ApiError, BASE, ask, call, dropZone, esc, newSalt, node, pic, sortable, stretch, toast, upload } from "./lib.js";
 
 const app = $("#app"); let S = null, demo = false, find = "";
-const GROUPS = { musicians: "מוזיקאים", djs: "DJs", art: "אמנות", flow: "פלואו" }, ONE = { musicians: "מוזיקאי/ת", djs: "DJ", art: "אמן/ית חזותי/ת", flow: "אמן/ית פלואו" };
+const GROUPS = { musicians: "מוזיקאים", djs: "DJs", art: "Art & Flow" }, ONE = { musicians: "מוזיקאי/ת", djs: "DJ", art: "Art & Flow" };
 const SVC = { store: "חנות", beatport: "ביטפורט", soundcloud: "סאונדקלאוד", spotify: "ספוטיפיי" }, LINK = { instagram: "אינסטגרם", soundcloud: "סאונדקלאוד", spotify: "ספוטיפיי", beatport: "ביטפורט", youtube: "יוטיוב", facebook: "פייסבוק", website: "אתר אישי", presskit: "ערכת עיתונות" };
 const TABS = [["releases", "ריליסים"], ["artists", "אמנים"], ["gallery", "גלריה"], ["messages", "הודעות"], ["site", "טקסטים וקישורים"], ["connections", "חיבורים"], ["account", "חשבון וגיבוי"]];
 const live = t => S[t].filter(x => !x.deleted_at), when = t => new Date(t).toLocaleDateString("he-IL", { day: "numeric", month: "long", year: "numeric" });

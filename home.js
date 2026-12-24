@@ -1,5 +1,5 @@
 /* Comet Collective, home.
-   One pinned WebGL stage, three worlds (space, paper, ember), driven by a single scrubbed GSAP timeline.
+   One pinned WebGL stage, three worlds (space, the new release, ember), driven by a single scrubbed GSAP timeline.
    Timeline units are viewport heights / 100, so 1270 units = 12.7 screens of scroll. */
 {
 const start = () => {
@@ -38,7 +38,7 @@ const start = () => {
     cx: 0, cy: 0, cz: 0, r: 20, az: 0, el: 0, fov: 35, roll: 0, path: 0, pan: 0, s: 158,
     scatter: 0, orbit: 0, gaze: 1, pupil: .27, coma: 1,
     paper: 0, vinyl: 0, crew: 0, crewOn: 0, crewA: 0, fin: 0, trail: 1,
-    black: 0, eyeW: 9, eyeH: 9, flood: 0, world: 0
+    black: 0, eyeW: 9, eyeH: 9, flood: 0, world: 0, dive: 0, dz: 0
   };
   const S = { ...S0 };
   const I = { nuc: 0, rings: 0, flow: 0, eye: 0, lidW: .62, lidH: .0005 };          // intro, runs on time
@@ -68,7 +68,7 @@ const start = () => {
   sun.shadow.radius = 9; sun.shadow.blurSamples = lite ? 10 : 18; sun.shadow.bias = -.0004;
   scene.add(sun, sun.target);
   const wall = new T.Mesh(new T.PlaneGeometry(90, 60), new T.ShadowMaterial({ color: lin("#2a1512"), opacity: .34 }));
-  wall.position.z = -2.1; wall.receiveShadow = true; scene.add(wall); const paperShade = lin("#2a1512"), emberShade = lin("#160102");
+  wall.position.z = -2.1; wall.receiveShadow = true; scene.add(wall); const paperShade = lin("#000000"), emberShade = lin("#160102");
 
   /* ------------------------------------------------------------------ shared GLSL */
   const NOISE = `
@@ -335,21 +335,39 @@ const start = () => {
   const atlasReady = loadImg(`${BASE}/assets/home/${lite ? "covers-sm" : "covers"}.webp`).then(paint).then(i => { uAtlas.value = texFrom(i); renderer.initTexture(uAtlas.value); covers.material.uniforms.uOn.value = 1; }).catch(() => {});
 
   /* ------------------------------------------------------------------ the new release: sleeve and record */
+  const room = new T.Mesh(new T.PlaneGeometry(90, 60), new T.ShaderMaterial({
+    uniforms: { uTime, uIn: { value: 0 }, uC: { value: new T.Vector2() }, uA: { value: lin("#2a0c0a") }, uB: { value: lin("#c4201f") } },
+    vertexShader: `varying vec2 vP;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xy;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader: `uniform float uTime,uIn;uniform vec2 uC;uniform vec3 uA,uB;varying vec2 vP;${NOISE}
+      void main(){vec2 p=vP-uC;float n=fbm(vec3(vP*.17,uTime*.035)),m=fbm(vec3(vP*.42+n*2.4,uTime*.05+7.));
+        float r=length(p*vec2(.78,1.)),far=1.-smoothstep(3.5,15.,r);
+        vec3 c=uA*(.05+1.15*n*n)*(.22+.95*far);
+        c+=uB*(exp(-r*r/9.)*.10+exp(-pow(length((p-vec2(.4,-4.9))*vec2(.34,1.))/1.9,2.))*.13)*(.25+1.5*m*m);
+        gl_FragColor=vec4(c*uIn,1.);}`
+  })); room.position.z = -2.16; room.renderOrder = -2; scene.add(room);
+  /* the two colours of a cover: what most of it is made of, and the light in it */
+  const tones = img => {
+    const N = 48, c = document.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true }); c.width = c.height = N; x.drawImage(img, 0, 0, N, N); const d = x.getImageData(0, 0, N, N).data, sum = [0, 0, 0, 0], bins = Array.from({ length: 24 }, () => [0, 0]), hsl = {}, k = new T.Color();
+    for (let i = 0; i < d.length; i += 4) { k.setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255).getHSL(hsl); const u = Math.pow(1 - hsl.l, 9) + 1e-4; sum[0] += d[i] * u; sum[1] += d[i + 1] * u; sum[2] += d[i + 2] * u; sum[3] += u; const v = hsl.s * (1 - Math.abs(2 * hsl.l - 1)), w = v * v * hsl.l, q = bins[Math.min(23, hsl.h * 24 | 0)]; q[0] += w; q[1] += w * hsl.h; }
+    const n = sum[3] * 255; k.setRGB(sum[0] / n, sum[1] / n, sum[2] / n).getHSL(hsl); const top = bins.reduce((a, b) => (b[0] > a[0] ? b : a)), grey = top[0] / (N * N) < .0012;
+    const css = (h, q, l) => lin(`hsl(${Math.round(h * 360)}, ${Math.round(q * 100)}%, ${Math.round(l * 100)}%)`);
+    return grey ? [css(.01, .3, .2), lin(C.ember)] : [css(hsl.h, Math.min(.7, Math.max(.36, hsl.s * 1.6)), .22), css(top[1] / top[0], .86, .5)];
+  };
   const deck = new T.Group(); scene.add(deck);
   const SZ = 4.4, RR = 2.08;
   const sleeveFace = new T.MeshPhysicalMaterial({ color: "#ffffff", roughness: .62, metalness: 0, clearcoat: 0, specularIntensity: .12, envMapIntensity: .1 });
-  const sleeveSide = new T.MeshStandardMaterial({ color: "#14100f", roughness: .7, envMapIntensity: .4 });
+  const sleeveSide = new T.MeshStandardMaterial({ color: "#3a322e", roughness: .42, envMapIntensity: 1 });
   const sleeve = new T.Mesh(new T.BoxGeometry(SZ, SZ, .07), [sleeveSide, sleeveSide, sleeveSide, sleeveSide, sleeveFace, sleeveSide]); sleeve.castShadow = true; deck.add(sleeve);
   let frontReady = null;
   if (front && front.c) frontReady = loadImg(pic(front.c, "l"))
-    .then(i => { sleeveFace.map = texFrom(i); sleeveFace.needsUpdate = true; renderer.initTexture(sleeveFace.map); }).catch(() => { sleeveFace.color.set(C.ember); });
+    .then(i => { try { const [a, b] = tones(i); room.material.uniforms.uA.value.copy(a); room.material.uniforms.uB.value.copy(b); } catch {} sleeveFace.map = texFrom(i); sleeveFace.needsUpdate = true; renderer.initTexture(sleeveFace.map); }).catch(() => { sleeveFace.color.set(C.ember); });
   else sleeveFace.color.set(C.ember);
 
-  const labelTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 512; return new T.CanvasTexture(c); })();
+  const labelTex = (() => { const c = document.createElement("canvas"); c.width = c.height = lite ? 1024 : 2048; const t = new T.CanvasTexture(c); t.anisotropy = 8; return t; })();
   labelTex.colorSpace = T.SRGBColorSpace;
   function drawLabel() {
     const c = labelTex.image, x = c.getContext("2d"), f = '"Saira Extra Condensed","Arial Narrow",sans-serif';
-    x.fillStyle = C.ember; x.fillRect(0, 0, 512, 512); x.strokeStyle = x.fillStyle = C.bone; x.lineWidth = 9;
+    x.setTransform(c.width / 512, 0, 0, c.width / 512, 0, 0); x.fillStyle = C.ember; x.fillRect(0, 0, 512, 512); x.strokeStyle = x.fillStyle = "#0a0507"; x.lineWidth = 9;
     x.save(); x.translate(256, 256); { const m = window.LOGO_MARK, paint = x.fillStyle; x.fill(new Path2D(m.rings), "evenodd"); x.fill(new Path2D(m.eye), "evenodd"); x.lineWidth = m.w; m.moons.forEach(([X, Y]) => { x.beginPath(); x.arc(X, Y, m.r, 0, 6.3); x.fillStyle = C.ember; x.fill(); x.stroke(); }); x.fillStyle = paint; } x.restore();
     x.textAlign = "center"; x.font = `600 40px ${f}`; x.fillText("COMET COLLECTIVE", 256, 96, 300);
     if (front) { x.font = `600 40px ${f}`; x.fillText(front.a, 256, 420, 280); x.font = `300 36px ${f}`; x.fillText(front.t, 256, 460, 230); }
@@ -378,6 +396,8 @@ const start = () => {
         }
         gl_FragColor=vec4(c,1.);}`
   })); record.castShadow = true; disc.add(record);
+  const hole = new T.Mesh(new T.CircleGeometry(.12, 48), new T.ShaderMaterial({ vertexShader: `varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec2 vP;void main(){gl_FragColor=vec4(vec3(1.1,.12,.05)*smoothstep(.030,.052,length(vP)),1.);}` })); hole.position.z = .004; disc.add(hole);
 
   /* ------------------------------------------------------------------ roster: names in orbit */
   const crew = new T.Group(), bands = []; scene.add(crew);
@@ -440,16 +460,16 @@ const start = () => {
   function setWorld(w) {
     if (w === world) return; world = w;
     const space = w === 0, paper = w === 1;
-    stage.dataset.world = ["space", "paper", "ember"][w];
-    theme.content = [C.night, C.bone, C.ember][w];
-    scene.background = lin(space ? "#000000" : paper ? C.bone : C.ember);
+    stage.dataset.world = ["space", "deep", "ember"][w];
+    theme.content = [C.night, C.night, C.ember][w];
+    scene.background = lin(w === 2 ? C.ember : "#000000"); room.visible = paper;
     tail.visible = stars.visible = dust.visible = coma.visible = space;
-    wall.visible = !space; glow.visible = sparks.visible = w === 2; wall.material.color.copy(w === 2 ? emberShade : paperShade); wall.material.opacity = w === 2 ? .50 : .34; w === 2 ? sun.position.set(-5, 6.2, 14) : sun.position.set(-7, 10, 14); sun.intensity = space ? .0001 : w === 2 ? 1.75 : 2.4; sun.castShadow = !space;
+    wall.visible = !space; glow.visible = sparks.visible = w === 2; wall.material.color.copy(w === 2 ? emberShade : paperShade); wall.material.opacity = w === 2 ? .50 : .74; w === 2 ? sun.position.set(-5, 6.2, 14) : sun.position.set(-7, 10, 14); sun.intensity = space ? .0001 : w === 2 ? 1.75 : 2.4; sun.castShadow = !space;
     deck.visible = paper; nucleus.visible = !paper; crew.visible = space;
-    metal.color.set(paper ? "#171011" : "#efe7e0"); metal.roughness = paper ? .3 : .24; metal.metalness = w === 2 ? .15 : 1; metal.envMapIntensity = paper ? 1.15 : w === 2 ? .7 : 1.5;
+    metal.color.set("#efe7e0"); metal.roughness = .24; metal.metalness = w === 2 ? .15 : 1; metal.envMapIntensity = paper ? .72 : w === 2 ? .7 : 1.5;
     nodeMat.uniforms.uSolid.value = paper ? 1 : 0; nodeMat.uniforms.uIn.value.copy(lin(paper ? C.ember : w === 2 ? "#120304" : "#050202")); nodeMat.uniforms.uOut.value.set(...(w === 2 ? [.86, .76, .69] : [2.3, .46, .15])); airs.forEach((m, i) => { m.visible = space || w === 2 && !i; }); rings.forEach(r => { r.wide.visible = !paper; r.thin.visible = paper; r.nodes.forEach(n => n.scale.setScalar(paper ? .87 : 1)); });
     { const k = rings[0].inks, red = w === 2; k.uDeep.value.set(...(red ? [.045, .004, .004] : [.050, .0034, .0018])); k.uGlow.value.set(...(red ? [.62, .47, .40] : [.64, .031, .011])); k.uHot.value.set(...(red ? [.98, .86, .78] : [1.7, .275, .105])); k.uBody.value = red ? .9 : .7; k.uStone.value.set(...(red ? [.22, .15, .13] : [.27, .047, .025])); }
-    bloom.enabled = !paper; bloom.strength = w === 2 ? .2 : .34; grade.uniforms.uSpace.value = space ? 1 : w === 2 ? .45 : 0;
+    bloom.strength = paper ? .06 : w === 2 ? .2 : .34; grade.uniforms.uSpace.value = space ? 1 : w === 2 ? .45 : .6;
   }
 
   /* ------------------------------------------------------------------ framing, depends on the viewport */
@@ -534,14 +554,16 @@ const start = () => {
     const rel = rise("#t-release", 204); fadeIn(".release .lead", 226); fadeIn(".release .actions", 232);
     drop(rel, 326); fadeOut(".release .lead", 326); fadeOut(".release .actions", 324);
     tl.to(S, { az: .22, duration: 60, ease: "sine.inOut" }, 268)
-      .to(S, { paper: 2, duration: 50, ease: "power2.in" }, 324)
-      .to(S, { cx: () => F.deck.x + (tall ? 1.1 : 2.55) - 1.25, cy: F.deck.y - .55, az: 0, duration: 40, ease: "power2.inOut" }, 322)
-      .to(S, { r: .5, duration: 50, ease: "power3.in" }, 326).to(S, { black: 1, duration: 12, ease: "power1.in" }, 366);
+      .to(S, { paper: 2, duration: 46, ease: "power2.in" }, 324)
+      .to(S, { vinyl: tall ? 1.5 : 1.78, duration: 34, ease: "power2.inOut" }, 314)
+      .to(S, { dive: 1, duration: 34, ease: "power2.inOut" }, 322).to(S, { dz: 1, duration: 48, ease: "power1.in" }, 322).to(S, { roll: 1.1, duration: 48, ease: "power2.in" }, 322).to(S, { black: 1, duration: 2 }, 368.5);
 
     /* 4. the tail: a flight through every release */
-    tl.set(S, { world: 0, path: 1, s: 158, fov: 52, coma: 5, ...{ cx: F.crew.cx, cy: F.crew.cy, r: F.crew.r }, az: 0, el: .12, trail: 1, pan: .36 }, 380).to(S, { pan: 0, duration: 90, ease: "power2.inOut" }, 446)
-      .to(S, { black: 0, duration: 16 }, 380).to(S, { s: 10, duration: 362, ease: "sine.inOut" }, 380).to(S, { roll: .35, duration: 180, ease: "sine.inOut" }, 390).to(S, { roll: 0, duration: 170, ease: "sine.inOut" }, 570);
-    show(".tail", 384, 750); const tw = rise("#t-tail", 392); drop(tw, 456);
+    tl.set(S, { world: 0, path: 1, s: 156, fov: 52, coma: 5, ...{ cx: F.crew.cx, cy: F.crew.cy, r: F.crew.r }, az: 0, el: .12, trail: 1, pan: 0, dive: 0, dz: 0, roll: 0, black: 0, eyeW: .06, eyeH: .06 }, 371)
+      .to(S, { eyeW: 1.35, eyeH: 1.35, duration: 17, ease: "power1.in" }, 371).set(S, { eyeW: 9, eyeH: 9 }, 388)
+      .to(S, { s: 134, duration: 47, ease: "power2.out" }, 371).to(S, { s: 10, duration: 324, ease: "sine.inOut" }, 418)
+      .to(S, { pan: .36, duration: 34, ease: "power2.inOut" }, 378).to(S, { pan: 0, duration: 90, ease: "power2.inOut" }, 446).to(S, { roll: .35, duration: 180, ease: "sine.inOut" }, 392).to(S, { roll: 0, duration: 170, ease: "sine.inOut" }, 570);
+    show(".tail", 388, 750); const tw = rise("#t-tail", 398); drop(tw, 456);
     fadeIn(".tail-foot", 470); fadeOut(".tail-foot", 722);
 
     /* 5. roster: names in orbit around the head */
@@ -575,16 +597,24 @@ const start = () => {
   let time = 0, sacT = 0, spinV = 0, hover = -1, current = -1, nowT = 0, slow = 0, eyeQ = new T.Quaternion();
   const now = $("#now"), nowTitle = $(".now-title"), nowArtist = $(".now-artist");
 
+  const eyeOf = V(), axis = V();
+  function placeDeck(dt) {
+    const k = Math.min(S.paper, 1), e = smooth(0, 1, k), calm = 1 - S.dive;
+    deck.position.set(F.deck.x, F.deck.y - (1 - e) * 7, 0); deck.rotation.set(-.10 + P.y * .10 * calm + (1 - e) * 1.1, -.2 + P.x * .16 * calm + (1 - e) * 1.6, .055 - (1 - e) * .8);
+    disc.position.set((tall ? 1.1 : 2.3) * S.vinyl, .1 * S.vinyl + (tall ? 1.25 * S.vinyl : 0), -.07 - Math.min(1, S.vinyl) * .05 + S.dive * .3); disc.rotation.z -= dt * (.5 + Math.min(1, S.vinyl) * 3.2 + clamp(spinV * .5, 0, 9) * calm);
+    room.material.uniforms.uC.value.set(F.deck.x, F.deck.y); room.material.uniforms.uIn.value = smooth(0, .7, k);
+    if (S.dive) { deck.updateMatrixWorld(true); eyeOf.setFromMatrixPosition(disc.matrixWorld); axis.setFromMatrixColumn(deck.matrixWorld, 2).normalize(); }
+  }
   function placeCamera(dt) {
     const free = a1.set(S.cx + S.r * Math.sin(S.az) * Math.cos(S.el), S.cy + S.r * Math.sin(S.el), S.r * Math.cos(S.az) * Math.cos(S.el));
-    if (S.path <= 0) { camP.copy(free); look.set(S.cx, S.cy, 0); }
+    if (S.path <= 0) { camP.copy(free); look.set(S.cx, S.cy, 0); if (world === 1 && S.dive) { const d = F.deck.r * Math.pow(.045 / F.deck.r, S.dz); camP.lerp(b1.copy(eyeOf).addScaledVector(axis, d), S.dive); look.lerp(b1.copy(eyeOf).addScaledVector(axis, -.4), S.dive); } }
     else {
       pathAt(S.s, b1); const p = S.path;
       if (p >= 1) camP.copy(b1);
       else { const la = free.length(), lb = b1.length(); free.normalize(); b1.normalize(); q1.setFromUnitVectors(b1, free); dummy.quaternion.identity().slerp(q1, 1 - p); camP.copy(b1).applyQuaternion(dummy.quaternion).multiplyScalar(lerp(la, lb, p)); }
       pathAt(Math.max(S.s - 16, 0), look); look.lerp(b1.set(S.cx, S.cy, 0), 1 - p);
     }
-    const dist = camP.distanceTo(look), k = Math.min(dist, 16) * .035 * (S.path >= 1 ? 2.2 : 1) * smooth(.8, 4, S.path ? 9 : S.r);
+    const dist = camP.distanceTo(look), k = Math.min(dist, 16) * .035 * (S.path >= 1 ? 2.2 : 1) * smooth(.8, 4, S.path ? 9 : S.r) * (1 - S.dive);
     right.subVectors(look, camP).normalize().cross(up.set(0, 1, 0)).normalize();
     camP.addScaledVector(right, P.x * k); camP.y += P.y * k * .7;
     camera.position.copy(camP); camera.up.set(Math.sin(S.roll), Math.cos(S.roll), 0); camera.lookAt(look); if (S.pan) { camera.rotateY(tall ? 0 : S.pan); camera.rotateX(tall ? S.pan * .7 : -S.pan * .12); }
@@ -598,7 +628,7 @@ const start = () => {
   function frame(t, ms) {
     const dt = Math.min(ms / 1000, .05); time += dt; uTime.value = time;
     P.x = lerp(P.x, P.tx, 1 - Math.exp(-dt * 5)); P.y = lerp(P.y, P.ty, 1 - Math.exp(-dt * 5)); uPulse.value = P.pulse;
-    setWorld(S.world | 0); placeCamera(dt);
+    setWorld(S.world | 0); if (world === 1) placeDeck(dt); placeCamera(dt);
 
     /* the eye */
     const heroish = world === 2 ? smooth(.1, .8, S.fin) : I.nuc;
@@ -656,11 +686,6 @@ const start = () => {
     });
     metal.needsUpdate = false;
 
-    if (world === 1) {
-      const k = Math.min(S.paper, 1), e = smooth(0, 1, k);
-      deck.position.set(F.deck.x, F.deck.y - (1 - e) * 7, 0); deck.rotation.set(-.10 + P.y * .10 + (1 - e) * 1.1, -.2 + P.x * .16 + (1 - e) * 1.6, .055 - (1 - e) * .8);
-      disc.position.set((tall ? 1.1 : 2.3) * S.vinyl, .1 * S.vinyl + (tall ? 1.25 * S.vinyl : 0), -.07 - S.vinyl * .05); disc.rotation.z -= dt * (.5 + S.vinyl * 3.2 + clamp(spinV * .5, 0, 9));
-    }
     tail.material.uniforms.uFlow.value = I.flow; tail.material.uniforms.uDim.value = lerp(1, .22, S.path * (1 - smooth(14, 70, S.s)));
 
     /* covers and the caption */

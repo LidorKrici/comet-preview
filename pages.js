@@ -6,11 +6,11 @@
   /* the large picture follows the line under the pointer, the keyboard, or the chosen artist */
   const box = $(".stage-pic"), wide = matchMedia("(min-width:901px)"); let now = "";
   /* the strongest colour of a photo that is not skin; black and white photos keep the red of the label */
-  const room = $("main.artists"), shades = new Map(), shade = img => {
+  const room = $("main.artists"), shades = new Map(), shade = (img, cover) => {
     let s = shades.get(img.src);
     if (!s) {
       const N = 40, cv = document.createElement("canvas"), x = cv.getContext("2d", { willReadFrequently: true }), bins = Array.from({ length: 24 }, () => [0, 0, 0]); cv.width = cv.height = N; x.drawImage(img, 0, 0, N, N); const d = x.getImageData(0, 0, N, N).data; let all = 0;
-      for (let i = 0; i < d.length; i += 4) { const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, hi = Math.max(r, g, b), lo = Math.min(r, g, b), v = hi - lo; if (v < .06) continue; const h = (hi === r ? (g - b) / v + 6 : hi === g ? (b - r) / v + 2 : (r - g) / v + 4) % 6 * 60, sat = v / (1 - Math.abs(hi + lo - 1) + 1e-6), skin = h > 8 && h < 46 && sat < .93, w = v * v * (skin ? .07 : 1); const q = bins[Math.min(23, h / 15 | 0)]; q[0] += w; q[1] += w * h; q[2] += w * Math.min(1, sat); all += w; }
+      for (let i = 0; i < d.length; i += 4) { const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, hi = Math.max(r, g, b), lo = Math.min(r, g, b), v = hi - lo; if (v < .06) continue; const h = (hi === r ? (g - b) / v + 6 : hi === g ? (b - r) / v + 2 : (r - g) / v + 4) % 6 * 60, sat = v / (1 - Math.abs(hi + lo - 1) + 1e-6), skin = !cover && h > 8 && h < 46 && sat < .93, w = v * v * (skin ? .07 : 1); const q = bins[Math.min(23, h / 15 | 0)]; q[0] += w; q[1] += w * h; q[2] += w * Math.min(1, sat); all += w; }
       const top = bins.reduce((a, b) => (b[0] > a[0] ? b : a)); s = all / (N * N) < .0011 ? ["#c4201f", "#ff7a63"] : (() => { const h = top[1] / top[0], k = Math.max(.55, Math.min(.92, top[2] / top[0] * 1.15)); return [`hsl(${h.toFixed(0)} ${(k * 100).toFixed(0)}% 42%)`, `hsl(${h.toFixed(0)} ${(Math.max(.75, k) * 100).toFixed(0)}% ${h > 215 && h < 290 ? 76 : 68}%)`]; })();
       shades.set(img.src, s);
     }
@@ -39,12 +39,18 @@
     $$(".line.on", room).forEach(l => l !== a && l.classList.remove("on")); a.classList.add("on"); if (!busy) busy = requestAnimationFrame(drift);
   };
   const settle = () => { clearTimeout(leaving); leaving = setTimeout(() => { room.classList.remove("hover"); $$(".line.on", room).forEach(l => l.classList.remove("on")); leaving = setTimeout(() => { cancelAnimationFrame(busy); busy = 0; }, 500); }, 160); };
+  /* behind the releases: the strongest colour of the cover on show; while scrolling on a phone, of the cover in the middle */
+  const haze = $(".haze"), sky = $(".sky:not(.haze)"), lit = i => { try { haze.style.setProperty("--glow", shade(i, true)[0]); } catch {} };
+  if (haze) {
+    const h = $("img", haze); if (h) h.decode().then(() => lit(h)).catch(() => {});
+    if ("IntersectionObserver" in window) { const mid = new IntersectionObserver(l => l.forEach(e => { if (!e.isIntersecting || wide.matches) return; const i = $(".pic img", e.target); if (i) i.decode().then(() => lit(i)).catch(() => {}); }), { rootMargin: "-46% 0px -46% 0px" }); $$(".releases .row").forEach(a => mid.observe(a)); }
+  }
   const picture = url => {
     if (!box || url === now) return; now = url || "";
     const drop = keep => { $$("img", box).forEach(i => i !== keep && i.remove()); if (ghost) { const g = $$("img", ghost); g.forEach((i, n) => (!keep || n < g.length - 1) && i.remove()); } };
     if (!url) { drop(); box.classList.remove("on"); if (room) paint(null); return; }
     const i = new Image(); i.alt = ""; i.src = url;
-    i.decode().catch(() => {}).then(() => { if (now !== url) return; box.append(i); box.classList.add("on"); tint(i); if (ghost) ghost.append(i.cloneNode()); setTimeout(() => { if (now === url) drop(i); }, 340); });
+    i.decode().catch(() => {}).then(() => { if (now !== url) return; box.append(i); box.classList.add("on"); tint(i); if (ghost) ghost.append(i.cloneNode()); if (haze) { lit(i); const h = i.cloneNode(), old = $$("img", haze); haze.append(h); setTimeout(() => old.forEach(x => x.remove()), 950); } setTimeout(() => { if (now === url) drop(i); }, 340); });
   };
   const index = $(".index .list"), text = $(".stage-text");
   if (box) { const first = $("img", box); now = first ? first.getAttribute("src") : ""; box.classList.toggle("on", !!first); if (first && ghost) ghost.append(first.cloneNode()); if (first && wide.matches) first.decode().then(() => tint(first)).catch(() => {}); }
@@ -57,6 +63,20 @@
       index.addEventListener("focusin", e => { const a = e.target.closest(".line"); if (a && wide.matches && a.matches(":focus-visible")) rise(a); }); index.addEventListener("focusout", settle);
     }
   }
+  /* the sky: it leans a little with the pointer, and embers drift off the planet */
+  if (sky && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
+    const cv = $("canvas", sky), x = cv.getContext("2d"), small = !wide.matches, from = sky.classList.contains("booking-sky") ? (small ? [.55, .22] : [.72, .5]) : (small ? [.6, .1] : [.78, .16]), N = small ? 34 : 90; let W = 0, H = 0, px = 0, py = 0, qx = 0, qy = 0, last = 0;
+    const size = () => { W = cv.width = Math.round(sky.offsetWidth * .75); H = cv.height = Math.round(sky.offsetHeight * .75); }; size(); addEventListener("resize", size);
+    const born = (e, old) => { const a = Math.random() * 6.283, r = .06 + Math.random() * .3; e.x = from[0] + Math.cos(a) * r * H / W; e.y = from[1] + Math.sin(a) * r; e.u = (Math.random() - .62) * .020; e.v = -.008 - Math.random() * .026; e.life = 5 + Math.random() * 8; e.age = old ? Math.random() * e.life : 0; e.s = .5 + Math.random() * Math.random() * 2.1; e.w = Math.random() * 6.283; return e; };
+    const dots = Array.from({ length: N }, () => born({}, true)); addEventListener("pointermove", e => { if (e.pointerType !== "touch") { qx = e.clientX / innerWidth * 2 - 1; qy = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
+    const draw = t => {
+      requestAnimationFrame(draw); const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; if (document.hidden) return;
+      px += (qx - px) * .04; py += (qy - py) * .04; sky.style.setProperty("--px", px.toFixed(3)); sky.style.setProperty("--py", py.toFixed(3));
+      x.clearRect(0, 0, W, H); x.globalCompositeOperation = "lighter";
+      for (const e of dots) { e.age += dt; if (e.age > e.life) born(e); e.x += (e.u + Math.sin(e.age * .9 + e.w) * .006) * dt; e.y += e.v * dt; const k = Math.sin(Math.PI * e.age / e.life), f = k * (.62 + .38 * Math.sin(e.age * 5 + e.w * 3)), X = (e.x - px * .006 * e.s) * W, Y = (e.y - py * .006 * e.s) * H; x.globalAlpha = f * .16; x.fillStyle = "#ff5a2a"; x.beginPath(); x.arc(X, Y, e.s * 3.4, 0, 6.283); x.fill(); x.globalAlpha = f * .9; x.fillStyle = "#ffc59a"; x.beginPath(); x.arc(X, Y, e.s * .8, 0, 6.283); x.fill(); }
+    }; requestAnimationFrame(draw);
+  }
+
   /* the picture that was clicked grows into the page it opens */
   document.addEventListener("click", e => {
     const a = e.target.closest(".line,.row,.hot-cover"); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -108,7 +128,7 @@
   const form = $(".letter");
   if (form) {
     const err = $(".err", form), send = $("[type=submit]", form), pick = form.elements.artist;
-    if (pick) { const chosen = () => { const o = pick.selectedOptions[0], side = $(".stage"); picture(o.dataset.big); side.classList.toggle("set", !!o.value); $(".who", side).textContent = o.value; $(".a", side).textContent = o.dataset.about || ""; }; pick.addEventListener("change", chosen); chosen(); addEventListener("pageshow", chosen); }
+    if (pick) { const chosen = () => { const o = pick.selectedOptions[0], side = $(".stage"); picture(o.dataset.big); side.classList.toggle("set", !!o.value); if (sky) sky.classList.toggle("guest", !!o.dataset.big); $(".who", side).textContent = o.value; $(".a", side).textContent = o.dataset.about || ""; }; pick.addEventListener("change", chosen); chosen(); addEventListener("pageshow", chosen); }
     const day = form.elements.date; if (day) { const set = () => day.parentNode.classList.toggle("empty", !day.value); day.addEventListener("input", set); day.addEventListener("change", set); addEventListener("pageshow", set); set(); }
     const kind = () => { const k = form.elements.kind.value; $$("[data-for]", form).forEach(x => x.hidden = x.dataset.for !== k); };
     form.addEventListener("change", kind); kind();

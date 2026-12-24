@@ -1,14 +1,12 @@
 /* Comet Collective, inner pages. The information comes first, set like a festival poster: one large title, one large picture, plain lists.
-   Shares type, colours, buttons and header with home.css, and its three worlds: night, paper, ember. */
+   Shares type, colours, buttons and header with home.css, and stays in the dark of space like it: the light comes from our planet, from a cover or from a photo. */
 @view-transition{navigation:auto}
 ::view-transition-group(*){animation-duration:.34s;animation-timing-function:cubic-bezier(.23,1,.32,1)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
 
 .sub{--page:#050407;--card:#141012;--quiet:rgba(233,226,218,.16);background:var(--page);scroll-behavior:smooth;scroll-padding-top:24px}
-.sub[data-world=paper]{--page:#e9e2da;--card:#d9d0c6;--quiet:rgba(18,13,14,.18)}
-.sub[data-world=ember]{--page:#b91d1c;--card:#a11514;--quiet:rgba(233,226,218,.34);--soft:#f8e3dc}
-.sub body{background:var(--page);color:var(--fg);min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
-.sub main,.sub .foot{width:min(1680px,100% - 2*var(--edge));margin-inline:auto}
+.sub body{background:none;color:var(--fg);min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.sub main,.sub .foot{position:relative;z-index:1;width:min(1680px,100% - 2*var(--edge));margin-inline:auto}
 .sub .bar{width:min(calc(1680px + 2*var(--edge)),100%);margin-inline:auto;position:relative;z-index:3}
 .sub .radio-panel{position:absolute;z-index:4;right:var(--edge);top:86px}
 .bar-logo,.foot-logo{margin-left:-6px}
@@ -37,6 +35,26 @@ input,select,textarea{font:inherit;color:inherit}
   @keyframes rise{from{transform:translateY(38%);opacity:0}}
 }
 
+/* ---------- What stands behind a page ---------- */
+.sky{position:fixed;z-index:0;inset:0;height:100vh;height:100lvh;overflow:hidden;pointer-events:none}
+.sky-far{position:absolute;inset:-3%;transform:translate3d(calc(var(--px,0)*-14px),calc(var(--py,0)*-10px),0)}
+.sky picture,.sky-far img{display:block;width:100%;height:100%}.sky-far img{object-fit:cover;transition:opacity .7s var(--out)}
+.sky canvas{position:absolute;inset:0;width:100%;height:100%}
+.sky::after{content:"";position:absolute;inset:0}
+.booking-sky .sky-far img{object-position:78% 50%}.booking-sky::after{background:linear-gradient(90deg,rgba(5,4,7,.72) 0,rgba(5,4,7,.5) 38%,transparent 60%),linear-gradient(0deg,rgba(5,4,7,.55),transparent 30%)}
+.booking-sky.guest .sky-far img{opacity:.42}
+.contact-sky .sky-far img{object-position:100% 0}.contact-sky::after{background:linear-gradient(180deg,rgba(5,4,7,.80) 0,rgba(5,4,7,.62) 7%,transparent 17%),linear-gradient(180deg,transparent 30%,rgba(5,4,7,.5) 56%)}
+.haze img{position:absolute;left:-15%;top:-25%;width:130%;height:150%;object-fit:cover;filter:blur(64px) saturate(1.7);opacity:.62;will-change:transform;animation:show .9s var(--out)}
+.haze{--glow:#1a1012;transition:--glow .7s var(--out)}.haze::before{content:"";position:absolute;z-index:1;inset:0;background:radial-gradient(64vw 86vh at 90% 28%,color-mix(in oklab,var(--glow) 46%,transparent),transparent 72%),radial-gradient(60vw 62vh at 2% 108%,color-mix(in oklab,var(--glow) 30%,transparent),transparent 70%)}
+.haze::after{background:linear-gradient(90deg,rgba(5,4,7,.80) 0,rgba(5,4,7,.66) 46%,rgba(5,4,7,.34) 100%)}
+.release-page .face,.releases .stage-pic{box-shadow:0 30px 90px rgba(0,0,0,.5)}
+@media (prefers-reduced-motion:no-preference){
+  .sky-far img{animation:breathe 26s ease-in-out infinite alternate}@keyframes breathe{from{scale:1}to{scale:1.05}}
+  .booking-sky::before,.contact-sky::before{content:"";position:absolute;z-index:1;border-radius:50%;width:90vh;height:90vh;background:radial-gradient(closest-side,rgba(255,84,40,.20),transparent);mix-blend-mode:screen;animation:pulse 7s ease-in-out infinite alternate}
+  .booking-sky::before{right:-4vw;top:8vh}.contact-sky::before{right:2vw;top:-52vh}@keyframes pulse{from{opacity:.15}to{opacity:1}}
+}
+.contact .head{grid-template-columns:minmax(0,1fr);gap:clamp(10px,1.2vw,20px)}.contact .head-side p{max-width:40ch}
+
 /* ---------- A list with one large picture beside it ---------- */
 .index{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,33vw,560px);gap:0 clamp(32px,5vw,96px);align-items:start}
 @media (min-width:901px){.artists .index{grid-template-columns:minmax(0,1fr) clamp(290px,28vw,500px);gap:0 clamp(28px,3.4vw,64px)}}
@@ -48,9 +66,10 @@ input,select,textarea{font:inherit;color:inherit}
 @keyframes show{from{opacity:0}}
 .stage-text{min-height:7.2em}.stage-text .a{font-weight:500}.stage-text .gist{margin-top:6px;color:var(--soft);line-height:1.5;max-width:52ch}
 .releases .stage-pic{aspect-ratio:1}
-/* booking: the portrait is printed in one ink, straight onto the red */
-.booking .stage-pic{background:var(--page);isolation:isolate}.booking .stage-pic img{background:none}.booking .stage-pic img{filter:grayscale(1) contrast(1.2) brightness(1.55);mix-blend-mode:multiply}
-.booking .stage-pic.on .mark{visibility:hidden}.booking .stage-pic .mark{color:var(--bone);width:72%}.booking .stage-pic .moon{fill:var(--page)}
+/* booking: the portrait comes out of the light of the planet, with soft edges */
+.booking .stage-pic{background:none;border-radius:0;max-height:calc(100vh - 190px);max-height:calc(100dvh - 190px);-webkit-mask:radial-gradient(closest-side,#000 56%,rgba(0,0,0,.7) 74%,transparent 100%);mask:radial-gradient(closest-side,#000 56%,rgba(0,0,0,.7) 74%,transparent 100%)}
+.booking .stage-pic{isolation:isolate}.booking .stage-pic .mark{display:none}.booking .stage-pic img{background:none;object-position:50% 20%;filter:grayscale(1) contrast(1.16) brightness(1.08);animation-duration:.5s}
+.booking .stage-pic.on::after{content:"";position:absolute;z-index:1;inset:0;mix-blend-mode:multiply;background:radial-gradient(75% 60% at 50% 34%,#ffb18c,#f0633a 46%,#8a1c10 82%,#3a0a07)}
 .stage-text .who{font:200 clamp(2.6rem,4vw,4.4rem)/.95 var(--display)}.stage-text .who:empty{display:none}
 
 /* ---------- The lineup ---------- */
@@ -104,7 +123,7 @@ input,select,textarea{font:inherit;color:inherit}
 .info{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:0 clamp(32px,6vw,110px);align-items:start}
 @media (min-width:901px){.info .face{position:sticky;top:24px}}
 .face{aspect-ratio:4/5;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);min-height:420px;width:100%;overflow:hidden;border-radius:4px;background:var(--card);view-transition-name:picture}
-.release-page .face{aspect-ratio:1;max-height:none}
+.release-page .face{aspect-ratio:1;max-height:none;min-height:0}
 .face img{width:100%;height:100%;object-fit:cover}
 .blank{display:grid;place-items:center;width:100%;height:100%;padding:24%;color:var(--line)}
 .by{font-size:clamp(1.2rem,1.5vw,1.45rem);font-weight:500}
@@ -207,7 +226,6 @@ label,.kinds legend{display:block;font-size:15px;font-weight:500;margin-bottom:7
 .kinds input:focus-visible+span{outline:2px solid currentColor;outline-offset:3px}
 .trap{position:absolute;left:-9999px}
 .err{padding:14px 18px;border-radius:10px;background:#e9e2da;color:#7c0f0f;font-weight:500}
-[data-world=paper] .err{background:#7c0f0f;color:#fff}
 .send{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px}.send p{flex:1 1 220px;font-size:15px;color:var(--soft)}
 .send .btn,.sent .btn{min-height:58px;padding-inline:32px;font-size:18px}
 .btn[disabled]{opacity:.6;cursor:progress}
@@ -219,7 +237,7 @@ label,.kinds legend{display:block;font-size:15px;font-weight:500;margin-bottom:7
 .plain h2{margin-top:44px}.plain .head+h2{margin-top:0}.plain>p{max-width:64ch;margin-top:12px;line-height:1.65}
 .lost{display:grid;justify-items:center;align-content:center;text-align:center}.lost .mark{width:min(60vw,300px);margin-bottom:38px}.lost p{margin-top:16px;color:var(--soft)}.lost .actions{justify-content:center;margin-top:30px}
 .foot{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px 40px;padding-block:30px 36px;border-top:1px solid var(--quiet)}
-.foot-logo img{height:46px;width:auto}[data-world=paper] .foot-logo img{filter:invert(1)}
+.foot-logo img{height:46px;width:auto}
 .foot .social{margin:0;justify-content:flex-end;font-size:15px;font-weight:500}
 .foot .legal{grid-column:1/-1;margin:0}
 
@@ -256,7 +274,7 @@ label,.kinds legend{display:block;font-size:15px;font-weight:500;margin-bottom:7
   .poster .blank{padding:26% 24% 34%}
   .poster-text{position:relative;margin-top:clamp(-150px,-30vw,-90px)}.poster .back{display:none}.poster .fit{font-size:min(calc(100cqi/var(--m)),11rem)}
   .bio .lead-in{font-size:1.32rem;line-height:1.34}.bio .follow{margin-top:8px}
-  .booking .list{display:contents}.booking .head{order:-2}.booking .stage{position:static;order:-1;grid-template-columns:128px minmax(0,1fr);align-items:end;margin-bottom:30px}.booking .stage:not(.set){display:none}.booking .stage-text{min-height:0}.booking .stage-pic{max-height:none}
+  .booking .list{display:contents}.booking .head{order:-2}.booking .stage{position:static;order:-1;grid-template-columns:128px minmax(0,1fr);align-items:end;margin-bottom:30px}.booking .stage:not(.set){display:none}.booking-sky .sky-far img,.contact-sky .sky-far img{object-position:50% 0}.booking-sky::after{background:linear-gradient(180deg,rgba(5,4,7,.30) 0,rgba(5,4,7,.46) 34%,rgba(5,4,7,.80) 62%)}.contact-sky::after{background:linear-gradient(180deg,rgba(5,4,7,.30) 0,rgba(5,4,7,.58) 9%,rgba(5,4,7,.74) 17%,rgba(5,4,7,.78) 52%)}.haze::after{background:linear-gradient(180deg,rgba(5,4,7,.45),rgba(5,4,7,.74) 60%)}.haze::before{background:radial-gradient(130vw 60vh at 100% 0,color-mix(in oklab,var(--glow) 46%,transparent),transparent 72%),radial-gradient(120vw 50vh at 0 110%,color-mix(in oklab,var(--glow) 30%,transparent),transparent 70%)}.booking .stage-text{min-height:0}.booking .stage-pic{max-height:none}
   
   .wall{--row:150px;gap:6px}.artist-page .wall{--row:104px}
 }
@@ -267,4 +285,4 @@ label,.kinds legend{display:block;font-size:15px;font-weight:500;margin-bottom:7
   .send .btn{width:100%}.side{width:100%}.side .btn{flex:1 1 auto}
   .out a{grid-template-rows:auto auto;justify-items:center;gap:8px;min-height:84px;padding:14px 2px 10px;text-align:center}.out a::after,.out span{display:none}.out .glyph{width:28px}.out b{font:500 12px/1.2 var(--text);letter-spacing:0}
 }
-@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}.sub{scroll-behavior:auto}.stage-pic img,.ghost img{animation:none}}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}.sub{scroll-behavior:auto}.stage-pic img,.ghost img,.haze img{animation:none}}
