@@ -6,17 +6,17 @@
   /* the large picture follows the line under the pointer, the keyboard, or the chosen artist */
   const box = $(".stage-pic"), wide = matchMedia("(min-width:901px)"); let now = "";
   /* the strongest colour of a photo that is not skin; black and white photos keep the red of the label */
-  const room = $("main.artists"), shades = new Map(), shade = (img, cover) => {
+  const room = $("main.artists,main.gigs"), shades = new Map(), shade = (img, cover) => {
     let s = shades.get(img.src);
     if (!s) {
       const N = 40, cv = document.createElement("canvas"), x = cv.getContext("2d", { willReadFrequently: true }), bins = Array.from({ length: 24 }, () => [0, 0, 0]); cv.width = cv.height = N; x.drawImage(img, 0, 0, N, N); const d = x.getImageData(0, 0, N, N).data; let all = 0;
       for (let i = 0; i < d.length; i += 4) { const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, hi = Math.max(r, g, b), lo = Math.min(r, g, b), v = hi - lo; if (v < .06) continue; const h = (hi === r ? (g - b) / v + 6 : hi === g ? (b - r) / v + 2 : (r - g) / v + 4) % 6 * 60, sat = v / (1 - Math.abs(hi + lo - 1) + 1e-6), skin = !cover && h > 8 && h < 46 && sat < .93, w = v * v * (skin ? .07 : 1); const q = bins[Math.min(23, h / 15 | 0)]; q[0] += w; q[1] += w * h; q[2] += w * Math.min(1, sat); all += w; }
-      const top = bins.reduce((a, b) => (b[0] > a[0] ? b : a)); s = all / (N * N) < .0011 ? ["#c4201f", "#ff7a63"] : (() => { const h = top[1] / top[0], k = Math.max(.55, Math.min(.92, top[2] / top[0] * 1.15)); return [`hsl(${h.toFixed(0)} ${(k * 100).toFixed(0)}% 42%)`, `hsl(${h.toFixed(0)} ${(Math.max(.75, k) * 100).toFixed(0)}% ${h > 215 && h < 290 ? 76 : 68}%)`]; })();
+      const top = bins.reduce((a, b) => (b[0] > a[0] ? b : a)); s = all / (N * N) < .0011 ? ["var(--ember)", "var(--hot)"] : (() => { const h = top[1] / top[0], k = Math.max(.55, Math.min(.92, top[2] / top[0] * 1.15)); return [`hsl(${h.toFixed(0)} ${(k * 100).toFixed(0)}% 42%)`, `hsl(${h.toFixed(0)} ${(Math.max(.75, k) * 100).toFixed(0)}% ${h > 215 && h < 290 ? 76 : 68}%)`]; })();
       shades.set(img.src, s);
     }
     return s;
   };
-  const paint = s => { room.style.setProperty("--glow", s ? s[0] : "#c4201f"); room.style.setProperty("--name", s ? s[1] : "#ff7a63"); };
+  const paint = s => { room.style.setProperty("--glow", s ? s[0] : "var(--ember)"); room.style.setProperty("--name", s ? s[1] : "var(--hot)"); };
   const tint = img => { if (room && img && img.naturalWidth) paint(shade(img)); };
   /* without a pointer, the room takes the colour of the artist in the middle of the screen, and every artist keeps their own */
   if (room && "IntersectionObserver" in window) {
@@ -25,9 +25,15 @@
     const middle = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting && !wide.matches) own(e.target, paint); }), { rootMargin: "-46% 0px -46% 0px" });
     $$(".line", room).forEach(a => { near.observe(a); middle.observe(a); });
   }
-  /* the name under the pointer is lit, and the others step back */
-  let leaving = 0; const rise = a => { clearTimeout(leaving); room.classList.add("hover"); $$(".line.on", room).forEach(l => l !== a && l.classList.remove("on")); a.classList.add("on"); };
-  const settle = () => { clearTimeout(leaving); leaving = setTimeout(() => { room.classList.remove("hover"); $$(".line.on", room).forEach(l => l.classList.remove("on")); }, 140); };
+  /* the name under the pointer is lit and the others step back; when the pointer stays, everything else falls and the portrait opens */
+  const light1 = matchMedia("(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)"); let leaving = 0, resting = 0, held = null;
+  const rise = (a, pointer) => {
+    clearTimeout(leaving); if (held === a) return; held = a; clearTimeout(resting); room.classList.add("hover"); $$(".line.on", room).forEach(l => l !== a && l.classList.remove("on")); a.classList.add("on"); if (!pointer || !light1.matches || !a.dataset.big) { room.classList.remove("fall"); return; }
+    resting = setTimeout(() => { // the lowest let go first, and each turns a little its own way
+      const seen = $$(".line,.head,.group-of h2", room).filter(e => e !== a).map(e => [e, e.getBoundingClientRect()]).filter(([, r]) => r.bottom > -50 && r.top < innerHeight + 50); seen.forEach(([e, r]) => { const k = 1 - Math.min(1, Math.max(0, r.top / innerHeight)), q = Math.random(); e.style.setProperty("--down", `${Math.round(k * 210 + q * 90)}ms`); e.style.setProperty("--up", `${Math.round((1 - k) * 110 + q * 60)}ms`); e.style.setProperty("--fr", `${((q - .5) * 22).toFixed(1)}deg`); e.style.setProperty("--fx", `${Math.round((Math.random() - .5) * 70)}px`); }); room.classList.add("fall");
+    }, 230);
+  };
+  const settle = () => { clearTimeout(resting); clearTimeout(leaving); leaving = setTimeout(() => { held = null; room.classList.remove("hover", "fall"); $$(".line.on", room).forEach(l => l.classList.remove("on")); }, 170); };
   /* behind a release: the strongest colour of its cover */
   const haze = $(".haze"), sky = $(".sky:not(.haze)"), still = matchMedia("(prefers-reduced-motion:reduce)").matches;
   if (haze) { const h = $("img", haze); if (h) h.decode().then(() => haze.style.setProperty("--glow", shade(h, true)[0])).catch(() => {}); }
@@ -44,17 +50,17 @@
   const index = $(".index .list"), text = $(".stage-text");
   if (box) { const first = $("img", box); now = first ? first.getAttribute("src") : ""; box.classList.toggle("on", !!first); if (first && wide.matches) first.decode().then(() => tint(first)).catch(() => {}); }
   if (box && index && !$(".letter", index)) {
-    const look = e => { const a = e.target.closest("a[data-big],.line,.row"); if (!a || !wide.matches) return; picture(a.dataset.big); if (text && $(".gist", text)) { $(".a", text).textContent = a.dataset.about || $(".a", a).textContent; $(".gist", text).textContent = ($(".gist", a) || {}).textContent || ""; } };
+    const look = e => { const a = e.target.closest("a[data-big],.line,.row,.gig"); if (!a || !wide.matches) return; picture(a.dataset.big); if (text && $(".gist", text)) { $(".a", text).textContent = a.dataset.about || $(".a", a).textContent; $(".gist", text).textContent = ($(".gist", a) || {}).textContent || ""; } };
     index.addEventListener("pointerover", look); index.addEventListener("focusin", look);
     if (room) {
-      index.addEventListener("pointermove", e => { const a = e.target.closest(".line"); if (a && wide.matches) rise(a); else settle(); });
+      index.addEventListener("pointermove", e => { const a = e.target.closest(".line"); if (a && wide.matches) rise(a, true); else settle(); });
       index.addEventListener("pointerleave", settle); addEventListener("scroll", () => { if (!$(".line:hover", room)) settle(); }, { passive: true });
       index.addEventListener("focusin", e => { const a = e.target.closest(".line"); if (a && wide.matches && a.matches(":focus-visible")) rise(a); }); index.addEventListener("focusout", settle);
     }
   }
   /* the sky: it leans a little with the pointer, and embers drift off the planet */
   if (sky && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
-    const cv = $("canvas", sky), x = cv.getContext("2d"), small = !wide.matches, from = sky.classList.contains("booking-sky") ? (small ? [.55, .22] : [.72, .5]) : (small ? [.6, .1] : [.78, .16]), N = small ? 34 : 90; let W = 0, H = 0, px = 0, py = 0, qx = 0, qy = 0, last = 0;
+    const cv = $("canvas", sky), x = cv.getContext("2d"), css = getComputedStyle(document.documentElement).getPropertyValue("--ember").trim().match(/\w\w/g) || ["c4", "20", "1f"], mix = k => `rgb(${css.map(c => Math.round(parseInt(c, 16) * (1 - k) + 255 * k)).join()})`, warm = mix(.22), spark = mix(.68), small = !wide.matches, from = sky.classList.contains("booking-sky") ? (small ? [.55, .22] : [.72, .5]) : (small ? [.6, .1] : [.78, .16]), N = small ? 34 : 90; let W = 0, H = 0, px = 0, py = 0, qx = 0, qy = 0, last = 0;
     const size = () => { W = cv.width = Math.round(sky.offsetWidth * .75); H = cv.height = Math.round(sky.offsetHeight * .75); }; size(); addEventListener("resize", size);
     const born = (e, old) => { const a = Math.random() * 6.283, r = .06 + Math.random() * .3; e.x = from[0] + Math.cos(a) * r * H / W; e.y = from[1] + Math.sin(a) * r; e.u = (Math.random() - .62) * .020; e.v = -.008 - Math.random() * .026; e.life = 5 + Math.random() * 8; e.age = old ? Math.random() * e.life : 0; e.s = .5 + Math.random() * Math.random() * 2.1; e.w = Math.random() * 6.283; return e; };
     const dots = Array.from({ length: N }, () => born({}, true)); addEventListener("pointermove", e => { if (e.pointerType !== "touch") { qx = e.clientX / innerWidth * 2 - 1; qy = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
@@ -62,7 +68,7 @@
       requestAnimationFrame(draw); const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; if (document.hidden) return;
       px += (qx - px) * .04; py += (qy - py) * .04; sky.style.setProperty("--px", px.toFixed(3)); sky.style.setProperty("--py", py.toFixed(3));
       x.clearRect(0, 0, W, H); x.globalCompositeOperation = "lighter";
-      for (const e of dots) { e.age += dt; if (e.age > e.life) born(e); e.x += (e.u + Math.sin(e.age * .9 + e.w) * .006) * dt; e.y += e.v * dt; const k = Math.sin(Math.PI * e.age / e.life), f = k * (.62 + .38 * Math.sin(e.age * 5 + e.w * 3)), X = (e.x - px * .006 * e.s) * W, Y = (e.y - py * .006 * e.s) * H; x.globalAlpha = f * .16; x.fillStyle = "#ff5a2a"; x.beginPath(); x.arc(X, Y, e.s * 3.4, 0, 6.283); x.fill(); x.globalAlpha = f * .9; x.fillStyle = "#ffc59a"; x.beginPath(); x.arc(X, Y, e.s * .8, 0, 6.283); x.fill(); }
+      for (const e of dots) { e.age += dt; if (e.age > e.life) born(e); e.x += (e.u + Math.sin(e.age * .9 + e.w) * .006) * dt; e.y += e.v * dt; const k = Math.sin(Math.PI * e.age / e.life), f = k * (.62 + .38 * Math.sin(e.age * 5 + e.w * 3)), X = (e.x - px * .006 * e.s) * W, Y = (e.y - py * .006 * e.s) * H; x.globalAlpha = f * .16; x.fillStyle = warm; x.beginPath(); x.arc(X, Y, e.s * 3.4, 0, 6.283); x.fill(); x.globalAlpha = f * .9; x.fillStyle = spark; x.beginPath(); x.arc(X, Y, e.s * .8, 0, 6.283); x.fill(); }
     }; requestAnimationFrame(draw);
   }
 
