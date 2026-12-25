@@ -38,8 +38,9 @@
     <fieldset class="kinds"><legend>What is it about?</legend><label><input type="radio" name="kind" value="demo" checked><span>Send music</span></label><label><input type="radio" name="kind" value="other"><span>Something else</span></label></fieldset>
     
     <div class="two"><p><label for="f-name">Your name</label><input id="f-name" name="name" required maxlength="120" autocomplete="name"></p><p><label for="f-email">Email</label><input id="f-email" name="email" type="email" required maxlength="200" autocomplete="email"></p></div>
-    
-    <p><label for="f-msg">Message</label><textarea id="f-msg" name="message" rows="5" required maxlength="4000" aria-describedby="f-hint"></textarea><small id="f-hint" data-for="demo">Add your Google Drive or Dropbox link, with public access.</small></p>
+    <div class="two" data-for="demo"><p><label for="f-act">Artist or project name</label><input id="f-act" name="artist" maxlength="120"></p><p><label for="f-track">Track or mix name</label><input id="f-track" name="track" maxlength="200" data-need></p></div>
+    <p data-for="demo"><label for="f-link">Link to your music</label><input id="f-link" name="link" type="url" inputmode="url" maxlength="600" placeholder="https://drive.google.com/" data-need><small>Google Drive or Dropbox, open to anyone with the link.</small></p>
+    <p><label for="f-msg">Message</label><textarea id="f-msg" name="message" rows="5" maxlength="4000"></textarea><small data-for="demo">Tell us about yourself and your music.</small></p>
     <p class="trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></p>
     <p class="err" role="alert" hidden></p>
     <div class="send"><button class="btn main" type="submit">Send message</button><p>We use these details only to answer you. <a class="linky" href="/comet-preview/privacy">Privacy</a></p></div>

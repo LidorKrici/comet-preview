@@ -117,9 +117,9 @@
   const form = $(".letter");
   if (form) {
     const err = $(".err", form), send = $("[type=submit]", form), pick = form.elements.artist;
-    if (pick) { const chosen = () => { const o = pick.selectedOptions[0], side = $(".stage"); picture(o.dataset.big); side.classList.toggle("set", !!o.value); if (sky) sky.classList.toggle("guest", !!o.dataset.big); $(".who", side).textContent = o.value; $(".a", side).textContent = o.dataset.about || ""; }; pick.addEventListener("change", chosen); chosen(); addEventListener("pageshow", chosen); }
+    if (pick && pick.options) { const chosen = () => { const o = pick.selectedOptions[0], side = $(".stage"); picture(o.dataset.big); side.classList.toggle("set", !!o.value); if (sky) sky.classList.toggle("guest", !!o.dataset.big); $(".who", side).textContent = o.value; $(".a", side).textContent = o.dataset.about || ""; }; pick.addEventListener("change", chosen); chosen(); addEventListener("pageshow", chosen); }
     const day = form.elements.date; if (day) { const set = () => day.parentNode.classList.toggle("empty", !day.value); day.addEventListener("input", set); day.addEventListener("change", set); addEventListener("pageshow", set); set(); }
-    const kind = () => { const k = form.elements.kind.value; $$("[data-for]", form).forEach(x => x.hidden = x.dataset.for !== k); };
+    const kind = () => { const k = form.elements.kind.value; $$("[data-for]", form).forEach(x => { const on = x.dataset.for === k; x.hidden = !on; $$("input", x).forEach(i => { i.disabled = !on; i.required = on && "need" in i.dataset; }); }); if ($("#f-link", form)) form.elements.message.required = k !== "demo"; };
     form.addEventListener("change", kind); kind();
     form.addEventListener("submit", async e => {
       e.preventDefault(); err.hidden = true; send.disabled = true; send.textContent = "Sending";

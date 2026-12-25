@@ -43,7 +43,7 @@ input,select,textarea{font:inherit;color:inherit}
 .sky::after{content:"";position:absolute;inset:0}
 .booking-sky .sky-far img{object-position:78% 50%}.booking-sky::after{background:linear-gradient(90deg,rgba(5,4,7,.72) 0,rgba(5,4,7,.5) 38%,transparent 60%),linear-gradient(0deg,rgba(5,4,7,.55),transparent 30%)}
 .booking-sky.guest .sky-far img{opacity:.42}
-.contact-sky .sky-far img{object-position:100% 0}.contact-sky::after{background:linear-gradient(180deg,rgba(5,4,7,.80) 0,rgba(5,4,7,.62) 7%,transparent 17%),linear-gradient(180deg,transparent 30%,rgba(5,4,7,.5) 56%)}
+.contact-sky{position:absolute;-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}.contact-sky .sky-far img{object-position:100% 0}.contact-sky::after{background:linear-gradient(180deg,rgba(5,4,7,.80) 0,rgba(5,4,7,.62) 7%,transparent 17%),linear-gradient(180deg,transparent 30%,rgba(5,4,7,.5) 56%)}
 .haze{position:absolute;height:min(125vh,1300px);--glow:#1a1012;transition:--glow .7s var(--out);-webkit-mask:linear-gradient(#000 52%,transparent);mask:linear-gradient(#000 52%,transparent)}
 .haze img{position:absolute;right:-12vw;top:-22vh;width:84vw;height:min(140vh,1500px);object-fit:cover;filter:blur(70px) saturate(2) brightness(1.5);opacity:.74;will-change:transform;-webkit-mask:radial-gradient(closest-side,#000 20%,transparent);mask:radial-gradient(closest-side,#000 20%,transparent);animation:show .9s var(--out)}
 .haze::before{content:"";position:absolute;z-index:1;inset:0;background:radial-gradient(46vw 66vh at 72% 40%,color-mix(in oklab,var(--glow) 34%,transparent),transparent 74%)}
