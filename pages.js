@@ -4,7 +4,7 @@
   const $ = (s, c = document) => c.querySelector(s), $$ = (s, c = document) => [...c.querySelectorAll(s)];
 
   /* the large picture follows the line under the pointer, the keyboard, or the chosen artist */
-  const box = $(".stage-pic"), wide = matchMedia("(min-width:901px)"); let now = "";
+  const box = $(".stage-pic"), wide = matchMedia("(min-width:901px)"); let now = "", turn = 0, up = true, after = null; // up: what was asked for is on show
   /* the strongest colour of a photo that is not skin; black and white photos keep the red of the label */
   const room = $("main.artists,main.gigs"), shades = new Map(), shade = (img, cover) => {
     let s = shades.get(img.src);
@@ -28,12 +28,13 @@
   /* the name under the pointer is lit and the others step back; when the pointer stays, everything else falls and the portrait opens */
   const light1 = matchMedia("(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)"); let leaving = 0, resting = 0, held = null;
   const rise = (a, pointer) => {
-    clearTimeout(leaving); if (held === a) return; held = a; clearTimeout(resting); room.classList.add("hover"); $$(".line.on", room).forEach(l => l !== a && l.classList.remove("on")); a.classList.add("on"); if (!pointer || !light1.matches || !a.dataset.big) { room.classList.remove("fall"); return; }
-    resting = setTimeout(() => { // the lowest let go first, and each turns a little its own way
+    clearTimeout(leaving); if (held === a) return; held = a; clearTimeout(resting); after = null; room.classList.add("hover"); $$(".line.on", room).forEach(l => l !== a && l.classList.remove("on")); a.classList.add("on"); if (!pointer || !light1.matches) { room.classList.remove("fall"); return; }
+    const drop1 = () => { after = null; if (held !== a) return; // the lowest let go first, and each turns a little its own way
       const seen = $$(".line,.head,.group-of h2", room).filter(e => e !== a).map(e => [e, e.getBoundingClientRect()]).filter(([, r]) => r.bottom > -50 && r.top < innerHeight + 50); seen.forEach(([e, r]) => { const k = 1 - Math.min(1, Math.max(0, r.top / innerHeight)), q = Math.random(); e.style.setProperty("--down", `${Math.round(k * 210 + q * 90)}ms`); e.style.setProperty("--up", `${Math.round((1 - k) * 110 + q * 60)}ms`); e.style.setProperty("--fr", `${((q - .5) * 22).toFixed(1)}deg`); e.style.setProperty("--fx", `${Math.round((Math.random() - .5) * 70)}px`); }); room.classList.add("fall");
-    }, 230);
+    };
+    resting = setTimeout(() => { if (up) drop1(); else after = drop1; }, 230);
   };
-  const settle = () => { clearTimeout(resting); clearTimeout(leaving); leaving = setTimeout(() => { held = null; room.classList.remove("hover", "fall"); $$(".line.on", room).forEach(l => l.classList.remove("on")); }, 170); };
+  const settle = () => { clearTimeout(resting); after = null; clearTimeout(leaving); leaving = setTimeout(() => { held = null; room.classList.remove("hover", "fall"); $$(".line.on", room).forEach(l => l.classList.remove("on")); }, 170); };
   /* behind a release: the strongest colour of its cover */
   const haze = $(".haze"), sky = $(".sky:not(.haze)"), still = matchMedia("(prefers-reduced-motion:reduce)").matches;
   if (haze) { const h = $("img", haze); if (h) h.decode().then(() => haze.style.setProperty("--glow", shade(h, true)[0])).catch(() => {}); }
@@ -41,17 +42,17 @@
   const big = $(".sleeve.big"); if (big && !still && matchMedia("(hover:hover) and (pointer:fine)").matches) addEventListener("pointermove", e => { big.style.setProperty("--tx", (e.clientX / innerWidth * 2 - 1).toFixed(3)); big.style.setProperty("--ty", (e.clientY / innerHeight * 2 - 1).toFixed(3)); }, { passive: true });
   $$(".shelf").forEach(l => l.addEventListener("pointerover", e => { const a = e.target.closest(".tile"), i = a && $("img", a); if (i && i.naturalWidth && !a.dataset.lit) { a.dataset.lit = 1; $(".sleeve", a).style.setProperty("--glow", shade(i, true)[0]); } }));
   const picture = url => {
-    if (!box || url === now) return; now = url || "";
+    if (!box || url === now) return; now = url || ""; const my = ++turn; up = !url;
     const drop = keep => { $$("img", box).forEach(i => i !== keep && i.remove()); };
     if (!url) { drop(); box.classList.remove("on"); if (room) paint(null); return; }
     const i = new Image(); i.alt = ""; i.src = url;
-    i.decode().catch(() => {}).then(() => { if (now !== url) return; box.append(i); box.classList.add("on"); tint(i);  setTimeout(() => { if (now === url) drop(i); }, room ? 520 : 340); });
+    i.decode().then(() => true, () => false).then(good => { if (my !== turn) return; up = true; if (good) { box.append(i); box.classList.add("on"); tint(i); setTimeout(() => { if (my === turn) drop(i); }, room ? 520 : 340); } else { drop(); box.classList.remove("on"); if (room) paint(null); } if (after) after(); });
   };
   const index = $(".index .list"), text = $(".stage-text");
   if (box) { const first = $("img", box); now = first ? first.getAttribute("src") : ""; box.classList.toggle("on", !!first); if (first && wide.matches) first.decode().then(() => tint(first)).catch(() => {}); }
   if (box && index && !$(".letter", index)) {
-    const look = e => { const a = e.target.closest("a[data-big],.line,.row,.gig"); if (!a || !wide.matches) return; picture(a.dataset.big); if (text && $(".gist", text)) { $(".a", text).textContent = a.dataset.about || $(".a", a).textContent; $(".gist", text).textContent = ($(".gist", a) || {}).textContent || ""; } };
-    index.addEventListener("pointerover", look); index.addEventListener("focusin", look);
+    const look = e => { const a = e.target.closest("a[data-big],.line,.row,.gig"); if (!a || !wide.matches) return; picture(a.dataset.big); if (text && $(".gist", text)) { $(".a", text).textContent = a.dataset.about || $(".a", a).textContent; $(".gist", text).textContent = ($(".gist:not(.last)", a) || {}).textContent || ""; $(".last", text).textContent = a.dataset.last || ""; } };
+    let x0 = -1, y0 = -1; index.addEventListener(room ? "pointermove" : "pointerover", e => { if (room && e.clientX === x0 && e.clientY === y0) return; x0 = e.clientX; y0 = e.clientY; look(e); }); index.addEventListener("focusin", look);
     if (room) {
       index.addEventListener("pointermove", e => { const a = e.target.closest(".line"); if (a && wide.matches) rise(a, true); else settle(); });
       index.addEventListener("pointerleave", settle); addEventListener("scroll", () => { if (!$(".line:hover", room)) settle(); }, { passive: true });
